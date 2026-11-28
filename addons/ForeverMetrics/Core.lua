@@ -261,6 +261,7 @@ FM.SETTINGS = {
   { group = "character", key = "csDurability", label = "  Durability", default = true },
   { group = "tooltip", key = "apTooltip",      label = "Show AP as Strength/Agility",           default = true },
   { group = "tooltip", key = "apTotal",        label = "Show total melee AP from item",         default = true },
+  { group = "tooltip", key = "crateTip",       label = "Show your drop rate on Waylaid Crate and Writ tooltips", default = true },
   { group = "tooltip", key = "skinTip",        label = "Show the gathering skill a beast, ore or herb needs vs yours", default = true },
   { group = "chat",    key = "hideChatBg",     label = "Hide the chat window background",       default = false },
   { group = "chat",    key = "hideChatButtons", label = "Hide chat buttons (keeps the tabs)",   default = false },

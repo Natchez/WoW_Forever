@@ -1,4 +1,4 @@
-# Forever Metrics (v0.17.14)
+# Forever Metrics (v0.17.15)
 
 A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity feed and stats for every character, and you can swap between characters or view totals for your whole account.
 
@@ -43,7 +43,7 @@ A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity
   - **Chat**
   - **Quality of Life**
 
-The window title shows the installed version, like "Forever Metrics v0.17.14", and so does the "loaded" line in chat at login.
+The window title shows the installed version, like "Forever Metrics v0.17.15", and so does the "loaded" line in chat at login.
 
 `<` and `>` at the top right switch characters (including "All Characters") on pages that show one character's data. `/fm settings` opens straight to the Options pages.
 
@@ -58,7 +58,7 @@ The Activity section has three tabs:
 - **Feed**: everything that's happened, newest first. Blues and epics get a "RARE FIND!" tag.
 - **Loot log**: how many drops of each quality you've looted, cloth totals (linen, wool, silk...), and recent green-or-better finds with the mob, zone, and kill number they dropped on.
 - **Luck**: your drop rates (like "1 green per 42 kills"), kills since your last green and blue, your longest drought, your luckiest zones, your most-hunted mobs, and a log of every blue you've found.
-- **Waylaid Crates (v0.17.9)**: the Luck tab shows how many crates you've looted and how often ("1 per 431 kills"), counting ones looted before this version, plus Craftsman's Writs, the zones that dropped them, and kills since your last crate. Each crate also gets a feed line with the kills since the previous one.
+- **Waylaid Crates (v0.17.9)**: the Luck tab shows how many crates you've looted and how often ("1 per 431 kills"), counting ones looted before this version, plus Craftsman's Writs, the zones that dropped them, and kills since your last crate. Each crate also gets a feed line with the kills since the previous one. From v0.17.15, hovering a crate or writ shows the same numbers on its tooltip: how many you've looted across your characters and how often, how many of that crate, and kills since your last crate.
 
 Loot tracking counts each corpse once and skips gathering nodes. From v0.16.1 it also tallies every item you loot by name, quality and count, so the stats page can list loot of every quality, poor and common included. It started with v0.4.0, so older kills don't count toward your rates.
 

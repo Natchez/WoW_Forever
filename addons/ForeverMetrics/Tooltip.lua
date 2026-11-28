@@ -120,19 +120,66 @@ local function onItem(tooltip)
   end
 end
 
-local function clear(tooltip) tooltip.__fmApDone = nil end
+-- Waylaid Crates and Craftsman's Writs: your drop stats on the item's tooltip
+local function crateLines(name, itemID)
+  local kind = FM.CrateKind and FM.CrateKind(name)
+  if not kind then return nil end
+  local total, kills, this = 0, 0, 0
+  for _, c in pairs(FM:DB().chars or {}) do
+    local L = type(c) == "table" and c.loot
+    if L and c.stats then
+      kills = kills + (c.stats.kills or 0) - (L.startKills or 0)
+      for id, it in pairs(L.items or {}) do
+        if FM.CrateKind(it.n) == kind then
+          total = total + (it.c or 0)
+          if id == itemID or it.n == name then this = this + (it.c or 0) end
+        end
+      end
+    end
+  end
+  local what = kind == "crates" and "Crates" or "Writs"
+  local rate = total > 0 and ("1 per %d kills"):format(kills / total + 0.5) or "none yet"
+  local out = { ("%s looted: %d  |cffa8977a(%s, all characters)|r"):format(what, total, rate) }
+  if this > 0 and this ~= total then out[#out + 1] = ("This one: %d"):format(this) end
+  local me, L = FM:Char(), FM:Char() and FM:Char().loot
+  if kind == "crates" and L and L.lastCrateKill then
+    out[#out + 1] = ("Last crate: %d kills ago on this character"):format(me.stats.kills - L.lastCrateKill)
+  end
+  return out
+end
+
+local function onCrate(tooltip)
+  if not FM:GetSetting("crateTip") or tooltip.__fmCrateDone or not tooltip.GetItem then return end
+  local ok, name, link = pcall(tooltip.GetItem, tooltip)
+  name = ok and safe(name)
+  if not name then return end
+  link = safe(link)
+  local id = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+  local lines = crateLines(name, id)
+  if not lines then return end
+  tooltip.__fmCrateDone = true
+  for _, l in ipairs(lines) do tooltip:AddLine(COLOR .. l .. "|r") end
+  tooltip:Show()
+end
+FM.CrateLines = crateLines -- for the stand-in test
+
+local function clear(tooltip) tooltip.__fmApDone = nil; tooltip.__fmCrateDone = nil end
 
 local TOOLTIPS = { GameTooltip, ItemRefTooltip, ShoppingTooltip1, ShoppingTooltip2 }
 
 if TooltipDataProcessor and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItem)
+  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt) pcall(onCrate, tt) end)
   for _, tt in ipairs(TOOLTIPS) do
     if tt and tt.HookScript then tt:HookScript("OnTooltipCleared", clear) end
   end
 else
   for _, tt in ipairs(TOOLTIPS) do
     if tt and tt.HookScript then
-      if tt:HasScript("OnTooltipSetItem") then tt:HookScript("OnTooltipSetItem", onItem) end
+      if tt:HasScript("OnTooltipSetItem") then
+        tt:HookScript("OnTooltipSetItem", onItem)
+        tt:HookScript("OnTooltipSetItem", function(t) pcall(onCrate, t) end)
+      end
       tt:HookScript("OnTooltipCleared", clear)
     end
   end

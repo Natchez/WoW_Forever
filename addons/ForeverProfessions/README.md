@@ -1,4 +1,4 @@
-# Forever Professions (v0.2.2)
+# Forever Professions (v0.2.3)
 
 Shows which recipes use an item, and every profession across all your characters. Type `/fp` in game.
 
@@ -39,6 +39,16 @@ Hover a campfire or a camp feature on the ground, or the item that places it, an
 - Campfires show how many features they hold (Basic 3, Journeyman 5, Expert 10).
 
 Values come from Forever's spell data and step up with your level. Turn it off under Options > Tooltips.
+
+## Waylaid Crates (new in v0.2.3)
+A Waylaid Crate's tooltip lists the bundles that fill it ("- 20 Copper Ore"). Under that list, Forever Professions adds which of your characters hold each material, from their bags and bank as of their last login:
+
+    Who has it:
+      Copper Ore (20): Ollie 29 · Gene 13
+      Tin Ore (20): Gene 24 · Ollie 10
+      Silk Cloth (20): nobody
+
+A material turns green when one character has enough for the bundle on their own. Turn it off under Options > Tooltips.
 
 ## Where the data comes from
 - **Recipes and their colours:** read when you open a profession window. Colours are as of that moment, so open the window again after skilling up.

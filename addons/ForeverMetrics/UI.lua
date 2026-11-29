@@ -77,13 +77,14 @@ local R = {}
 
 function R.Overview(chars)
   local out = {}
-  local tot = { played = 0, xp = 0, quests = 0, levels = 0, looted = 0, earned = 0, spent = 0 }
+  local tot = { played = 0, xp = 0, quests = 0, levels = 0, looted = 0, earned = 0, spent = 0, onHand = 0 }
   for _, c in ipairs(chars) do
     local s = c.stats
     tot.played = tot.played + c.played; tot.xp = tot.xp + s.xp
     tot.quests = tot.quests + s.quests; tot.levels = tot.levels + s.levels
     tot.looted = tot.looted + s.goldLooted; tot.earned = tot.earned + s.goldEarned
     tot.spent = tot.spent + s.goldSpent
+    tot.onHand = tot.onHand + (c.money or 0)
   end
 
   if #chars == 1 then
@@ -92,15 +93,16 @@ function R.Overview(chars)
   else
     out[#out + 1] = hdr(("All Characters (%d)"):format(#chars))
     for _, c in ipairs(chars) do
-      out[#out + 1] = ("  %s  %s tracked\n"):format(colorName(c), dur(c.played))
+      out[#out + 1] = ("  %s  %s tracked%s\n"):format(colorName(c), dur(c.played),
+        c.money and ("  ·  " .. money(c.money)) or "")
     end
   end
 
   out[#out + 1] = "\n" .. hdr("Totals")
   out[#out + 1] = ("  Time tracked: %s\n  XP gained: %d\n  Levels gained: %d\n  Quests completed: %d\n")
     :format(dur(tot.played), tot.xp, tot.levels, tot.quests)
-  out[#out + 1] = ("  Gold looted: %s\n  Gold earned: %s\n  Gold spent: %s\n")
-    :format(money(tot.looted), money(tot.earned), money(tot.spent))
+  out[#out + 1] = ("  Gold on hand: %s\n  Gold looted: %s\n  Gold earned: %s\n  Gold spent: %s\n")
+    :format(money(tot.onHand), money(tot.looted), money(tot.earned), money(tot.spent))
 
   if #chars == 1 then
     local c = chars[1]

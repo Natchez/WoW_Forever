@@ -1,4 +1,4 @@
-# Forever Metrics (v0.17.15)
+# Forever Metrics (v0.17.16)
 
 A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity feed and stats for every character, and you can swap between characters or view totals for your whole account.
 
@@ -17,6 +17,7 @@ A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity
 - `/fm feed lines 5`, `/fm feed hold 60`, `/fm feed scale 1.2` set how many lines stay on screen together, how many seconds the feed stays after the last new entry before fading out, and its size
 - `/fm feed test` shows a sample entry and prints whether the feed is on, visible, and on screen. `/fm feed reset` puts it back in its default spot.
 - `/fm move` unlocks the feed for dragging without Edit Mode (run it again to lock)
+- `/fm gold` lists every character's gold and the total.
 - `/fm stats test` (temporary, v0.17.13) prints which stats pane this client uses, whether addons can add rows to it, and what each stat function returns (hit, weapon skill, armor, spell power, item level...). Run it with the character window open and a mob targeted.
 - `/fm minimap test` (temporary, v0.17.3) lists every minimap tracking option the game offers addons, to check whether Forever can track vendors, repair and trainers on the minimap.
 - `/fm threat test` (temporary, v0.16.9) prints what the game's threat functions return for your target, for you, your pet and your party, and marks any value the game hides from addons as SECRET. `/fm threat watch` (from v0.16.10) puts one compact line in the on-screen feed whenever threat changes while you fight, like `[T] Kolkar Wrangler: Kil'hala 100% tank · You 72% · Lindabelcher secret`, and a count of threat events after each fight. These lines aren't saved to your activity history. With the feed turned off they go to chat. This is to check whether a threat meter can work on Forever.
@@ -43,7 +44,7 @@ A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity
   - **Chat**
   - **Quality of Life**
 
-The window title shows the installed version, like "Forever Metrics v0.17.15", and so does the "loaded" line in chat at login.
+The window title shows the installed version, like "Forever Metrics v0.17.16", and so does the "loaded" line in chat at login.
 
 `<` and `>` at the top right switch characters (including "All Characters") on pages that show one character's data. `/fm settings` opens straight to the Options pages.
 
@@ -173,6 +174,9 @@ Item tooltips with Attack Power get an extra blue line showing what that AP is w
 - Uses base ratios, before talents and buffs. Conditional AP (vs Undead/Demons, feral forms only) is skipped so it doesn't overstate an item.
 - Hunters also see ranged AP converted to Agility.
 - `/fm ap` turns it on or off, and `/fm ap total` toggles the total line. The old `/ap2s` command still works. Both toggles are also under Options > Tooltips.
+
+## Gold on all characters (new in v0.17.16)
+Each character's gold is saved when you log in and whenever it changes. Hover your backpack (or the gold in your bags) to see every character's gold and the total, or type `/fm gold`. Home > Details shows it per character and in the totals, and the stats page shows "gold on hand". A character appears once you've logged in on it with v0.17.16. Turn the bag tooltip off under Options > Tooltips.
 
 ## Character stats (new in v0.17.14)
 Extra rows inside Blizzard's own character stats pane (C), each with a hover tooltip:

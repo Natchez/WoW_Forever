@@ -261,6 +261,7 @@ FM.SETTINGS = {
   { group = "character", key = "csDurability", label = "  Durability", default = true },
   { group = "tooltip", key = "apTooltip",      label = "Show AP as Strength/Agility",           default = true },
   { group = "tooltip", key = "apTotal",        label = "Show total melee AP from item",         default = true },
+  { group = "tooltip", key = "goldTip",        label = "Show gold on all characters when hovering your bags", default = true },
   { group = "tooltip", key = "crateTip",       label = "Show your drop rate on Waylaid Crate and Writ tooltips", default = true },
   { group = "tooltip", key = "skinTip",        label = "Show the gathering skill a beast, ore or herb needs vs yours", default = true },
   { group = "chat",    key = "hideChatBg",     label = "Hide the chat window background",       default = false },
@@ -500,6 +501,7 @@ local function mergeChar(dst, src)
     level = math.max(dst.level or 1, src.level or 1),
     played = dstPlayed + (src.played or 0),
     levelStart = src.levelStart and (dstPlayed + src.levelStart) or dst.levelStart,
+    money = src.money or dst.money, moneySeen = src.moneySeen or dst.moneySeen,
   }
   -- lists: older entries first
   append(dst.feed, src.feed, FEED_MAX); src.feed = nil
@@ -542,7 +544,7 @@ local function mergeChar(dst, src)
     end
     S.lastGreenKill, S.lastBlueKill, S.lastCrateKill, S.longestDry, S.startKills, S.notable, S.items = nil, nil, nil, nil, nil, nil
   end
-  for _, k in ipairs({ "realm", "created", "lastSeen", "level", "played", "levelStart" }) do src[k] = nil end
+  for _, k in ipairs({ "realm", "created", "lastSeen", "level", "played", "levelStart", "money", "moneySeen" }) do src[k] = nil end
   fold(dst, src) -- stats, kills, zones, gathering, loot counts; names and class from the newer record
   for k, v in pairs(keep) do dst[k] = v end
 end
@@ -610,6 +612,7 @@ function H.PLAYER_LOGIN()
 
   FM.lastXP, FM.lastMaxXP = UnitXP("player"), UnitXPMax("player")
   FM.lastMoney = GetMoney()
+  c.money, c.moneySeen = GetMoney(), time() -- gold on hand, for the all-characters total
   FM.session = { start = time(), xp = 0, kills = 0, nodes = 0, levels = 0,
                  deaths = 0, quests = 0, goldLooted = 0, skillUps = 0,
                  startMoney = GetMoney(), mobs = {}, bestLoot = nil, bestQ = 0 }
@@ -662,6 +665,7 @@ function H.PLAYER_MONEY()
   local m = GetMoney()
   local d = m - (FM.lastMoney or m)
   FM.lastMoney = m
+  FM.char.money, FM.char.moneySeen = m, time()
   if d > 0 then FM.char.stats.goldEarned = FM.char.stats.goldEarned + d
   elseif d < 0 then FM.char.stats.goldSpent = FM.char.stats.goldSpent - d end
 end
@@ -898,6 +902,8 @@ SlashCmdList.FOREVERMETRICS = function(arg)
     if FM.APCommand then FM:APCommand(rest) end
   elseif cmd == "talents" or cmd == "talent" then
     if FM.TalentsCommand then FM:TalentsCommand(rest) end
+  elseif cmd == "gold" then
+    if FM.GoldCommand then FM:GoldCommand() end
   elseif cmd == "stats" then
     if FM.StatsCommand then FM:StatsCommand(rest) end
   elseif cmd == "minimap" then

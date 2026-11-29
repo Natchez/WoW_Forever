@@ -366,8 +366,9 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   var DATA = null, sel = null;
 
   function renderTotals() {
-    var t = { played: 0, kills: 0, quests: 0, deaths: 0, earned: 0, levels: 0 };
+    var t = { played: 0, kills: 0, quests: 0, deaths: 0, earned: 0, levels: 0, onHand: 0, seen: 0 };
     DATA.chars.forEach(function (c) {
+      if (c.money != null) { t.onHand += c.money; t.seen++; }
       t.played += c.played; t.kills += c.stats.kills; t.quests += c.stats.quests;
       t.deaths += c.stats.deaths; t.earned += c.stats.goldEarned; t.levels += c.stats.levels;
     });
@@ -375,6 +376,7 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     box.textContent = "";
     [[dur(t.played), "time tracked"], [n(t.kills), "kills"], [n(t.quests), "quests"],
      [n(t.levels), "levels gained"], [gold(t.earned), "gold earned"], [n(t.deaths), t.deaths === 1 ? "death" : "deaths"]]
+      .concat(t.seen ? [[gold(t.onHand), "gold on hand"]] : [])
       .forEach(function (x) { box.appendChild(el("div", { "class": "tile" }, [el("b", { text: x[0] }), el("span", { text: x[1] })])); });
   }
 
@@ -414,9 +416,10 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var s = c.stats;
     box.appendChild(panel(c.name + " · level " + c.level + " " + cap(c["class"]), true, [el("div", { "class": "kv" }, [
       ["Time tracked", dur(c.played)], ["Kills", n(s.kills)], ["Quests", n(s.quests)],
-      ["Deaths", n(s.deaths)], ["Gold earned", gold(s.goldEarned)], ["Gold spent", gold(s.goldSpent)],
+      ["Deaths", n(s.deaths)]].concat(c.money != null ? [["Gold on hand", gold(c.money)]] : []).concat([
+      ["Gold earned", gold(s.goldEarned)], ["Gold spent", gold(s.goldSpent)],
       ["Looted from mobs", gold(s.goldLooted)], ["Last played", day(c.lastSeen)]
-    ].map(function (x) { return el("div", null, [el("b", { text: x[1] }), el("span", { text: x[0] })]); }))]));
+    ]).map(function (x) { return el("div", null, [el("b", { text: x[1] }), el("span", { text: x[0] })]); }))]));
 
     renderProfessions(box, c);
 

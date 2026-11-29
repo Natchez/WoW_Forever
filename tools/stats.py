@@ -289,6 +289,7 @@ def build_char(key, c, trainers=None):
         "class": c.get("class"),
         "level": c.get("level"),
         "played": c.get("played", 0),
+        "money": c.get("money"),
         "created": c.get("created"),
         "lastSeen": c.get("lastSeen"),
         "stats": {k: s.get(k, 0) for k in ("kills", "deaths", "quests", "levels", "xp", "goldLooted", "goldEarned", "goldSpent")},

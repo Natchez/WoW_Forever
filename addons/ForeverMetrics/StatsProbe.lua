@@ -52,6 +52,9 @@ local function pane()
       say(("    %s %s: %s"):format(tostring(k), tostring(type(cat) == "table" and (cat.categoryFrame or cat.name) or ""), table.concat(stats, " ")))
     end
   end
+  local placed = {}
+  for k in pairs(FM.StatsPlaced or {}) do placed[#placed + 1] = k end
+  say(("  Forever Metrics rows added: %s  (%s)"):format(tostring(FM.StatsInstall), table.concat(placed, " ")))
   say(("  CharacterStatsPane %s · PaperDollFrame_UpdateStats %s · PaperDollFrame_SetLabelAndText %s"):format(
     type(CharacterStatsPane), type(PaperDollFrame_UpdateStats), type(PaperDollFrame_SetLabelAndText)))
   say(("  Classic pane: PlayerStatFrameLeft1 %s · PlayerStatFrameLeftDropdown %s · CharacterAttributesFrame %s"):format(

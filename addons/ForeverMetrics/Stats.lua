@@ -246,11 +246,21 @@ local PLACE = {
   { after = "MOVESPEED", rows = { "FM_ILVL", "FM_DURABILITY" } },
 }
 
+local function shown(r)
+  return FM:GetSetting("charStats") and FM:GetSetting(r.setting) and (not r.avail or r.avail()) and true or false
+end
+
+-- Category stat lists come in two shapes: plain names ("ARMOR", Forever and
+-- the Cataclysm-style pane) or { stat = "ARMOR" } (newer clients). Rows hide
+-- themselves when switched off, since the older pane has no showFunc.
+local function statName(st) return type(st) == "table" and st.stat or st end
+
 local function install()
   if type(PAPERDOLL_STATINFO) ~= "table" or type(PAPERDOLL_STATCATEGORIES) ~= "table"
-     or not PaperDollFrame_SetLabelAndText then return false end
+     or not PaperDollFrame_SetLabelAndText then return 0 end
   for key, r in pairs(ROWS) do
     PAPERDOLL_STATINFO[key] = { updateFunc = function(frame)
+      if not shown(r) then frame:Hide(); return end
       local ok, err = pcall(r.update, frame)
       if not ok then
         PaperDollFrame_SetLabelAndText(frame, "?", "-", false, 0)
@@ -258,7 +268,7 @@ local function install()
       end
     end }
   end
-  local placed = {}
+  local placed, count = {}, 0
   local cats = {}
   for k, cat in pairs(PAPERDOLL_STATCATEGORIES) do
     if type(cat) == "table" and type(cat.stats) == "table" then cats[#cats + 1] = { k = k, stats = cat.stats } end
@@ -268,22 +278,23 @@ local function install()
     if not placed[p.rows[1]] then
       for _, cat in ipairs(cats) do
         local stats, at = cat.stats, nil
-        for i, st in ipairs(stats) do if type(st) == "table" and st.stat == p.after then at = i end end
+        for i, st in ipairs(stats) do if statName(st) == p.after then at = i end end
         if at then
+          local asTable = type(stats[at]) == "table"
           for j = #p.rows, 1, -1 do
             local key = p.rows[j]
             local r = ROWS[key]
-            table.insert(stats, at + 1, { stat = key, showFunc = function()
-              return FM:GetSetting("charStats") and FM:GetSetting(r.setting) and (not r.avail or r.avail()) and true or false
-            end })
+            table.insert(stats, at + 1, asTable and { stat = key, showFunc = function() return shown(r) end } or key)
             placed[key] = true
+            count = count + 1
           end
           break
         end
       end
     end
   end
-  return true
+  FM.StatsPlaced = placed
+  return count
 end
 
 -- re-draw the pane when the target changes (miss chance and armor reduction follow it)
@@ -295,7 +306,8 @@ local ev = CreateFrame("Frame")
 ev:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_LOGIN" then
     local ok, res = pcall(install)
-    if FM.debug then print("|cff888888FM stats:|r rows added:", ok and res, ok and "" or res) end
+    FM.StatsInstall = ok and res or ("error: " .. tostring(res))
+    if FM.debug then print("|cff888888FM stats:|r rows added:", FM.StatsInstall) end
     for _, k in ipairs({ "charStats", "csArmor", "csSkill", "csHit", "csMiss", "csIlvl", "csDurability" }) do
       FM:OnSetting(k, refresh)
     end

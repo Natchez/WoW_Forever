@@ -1,4 +1,4 @@
-# Forever Metrics (v0.17.16)
+# Forever Metrics (v0.17.17)
 
 A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity feed and stats for every character, and you can swap between characters or view totals for your whole account.
 
@@ -44,7 +44,7 @@ A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity
   - **Chat**
   - **Quality of Life**
 
-The window title shows the installed version, like "Forever Metrics v0.17.16", and so does the "loaded" line in chat at login.
+The window title shows the installed version, like "Forever Metrics v0.17.17", and so does the "loaded" line in chat at login.
 
 `<` and `>` at the top right switch characters (including "All Characters") on pages that show one character's data. `/fm settings` opens straight to the Options pages.
 
@@ -191,7 +191,7 @@ Extra rows inside Blizzard's own character stats pane (C), each with a hover too
 Miss, dodge and glancing are estimates from Classic's hit tables. Switch rows on or off under Options > Character.
 
 ## Gathering skill on tooltips (new in v0.17.9)
-Hover a beast (alive or dead), a corpse marked "Skinnable", a mining node or an herb and the tooltip adds the skill it needs against yours (needed/yours): **S(120/112)** for Skinning, **M(65/40)** for Mining, **H(70/50)** for Herbalism. Green means you can gather it, red means you can't yet. On a character without that skill it shows just what's needed, in gold: **S(120)**. Skinning uses Classic's rule (up to level 10 needs 1, levels 11-20 need (level - 10) x 10, above that level x 5) and nodes use Classic's skill table, which Forever is assumed to share. Turn it off under Options > Tooltips.
+Hover a beast (alive or dead), a corpse marked "Skinnable", a mining node or an herb and the tooltip adds your skill against what it needs (yours/needed): **S(112/120)** for Skinning, **M(40/65)** for Mining, **H(50/70)** for Herbalism. Green means you can gather it, red means you can't yet. On a character without that skill it shows just what's needed, in gold: **S(120)**. Skinning uses Classic's rule (up to level 10 needs 1, levels 11-20 need (level - 10) x 10, above that level x 5) and nodes use Classic's skill table, which Forever is assumed to share. Turn it off under Options > Tooltips.
 
 ## Settings
 Every toggle lives under **Options** in the side menu, and `/fm settings` jumps straight there. Each page has a short note at the bottom. Any new settings group added in Core.lua gets its own page automatically.

@@ -1,7 +1,7 @@
 -- Forever Metrics: gathering skill on tooltips
 -- Hover a beast or skinnable corpse, a mining node or an herb and the
--- tooltip shows the skill it needs against yours:
---   S(120/112)  Skinning     M(65/40)  Mining     H(70/50)  Herbalism
+-- tooltip shows your skill against what it needs:
+--   S(112/120)  Skinning     M(40/65)  Mining     H(50/70)  Herbalism
 -- Green if you can gather it, red if not. On a character without the skill
 -- it shows just what's needed, in gold: S(120).
 -- Skinning follows Classic's rule (up to level 10 needs 1, levels 11-20
@@ -68,13 +68,13 @@ local function readRanks()
   end
 end
 
--- "S(120/112)" in green or red, or "S(120)" in gold without the skill
+-- "S(112/120)" (yours/needed) in green or red, or "S(120)" in gold without the skill
 local function label(skill, req)
   local r = ranks[skill]
   local L = LETTER[skill]
   if type(r) ~= "number" then return ("|cffe8c27a%s(%s)|r"):format(L, req or "??") end
   local col = (req and r >= req) and "|cff7fd36b" or "|cffff5555"
-  return ("%s%s(%s/%d)|r"):format(col, L, req or "??", r)
+  return ("%s%s(%d/%s)|r"):format(col, L, r, req or "??")
 end
 
 local function add(tip, text)

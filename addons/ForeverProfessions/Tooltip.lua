@@ -81,16 +81,19 @@ local function isMaterial(item, u)
 end
 
 -- "On hand: Gene 41 · Ollie 12 · Bobb 3"
-local function holdersLine(holders)
-  local parts, total = {}, 0
+-- "On hand" with the total, then one character per line with a flat count
+-- (bags and bank together)
+local function addHolders(tip, holders)
+  local total = 0
+  for _, h in ipairs(holders) do total = total + h.total end
+  tip:AddDoubleLine(GOLD .. "On hand|r", total, 1, 1, 1, 1, 1, 1)
   for i, h in ipairs(holders) do
-    total = total + h.total
-    if i <= 4 then parts[#parts + 1] = FP:CharName(h.key, true) .. " " .. h.total end
+    if i > 6 then
+      tip:AddLine(MUTED .. "  + " .. (#holders - 6) .. " more|r")
+      break
+    end
+    tip:AddDoubleLine("  " .. FP:CharName(h.key), h.total, 1, 1, 1, 1, 1, 1)
   end
-  if #holders > 4 then parts[#parts + 1] = MUTED .. "+" .. (#holders - 4) .. "|r" end
-  local line = GOLD .. "On hand:|r " .. table.concat(parts, MUTED .. "  ·  |r")
-  if #holders > 1 then line = line .. MUTED .. "  (" .. total .. ")|r" end
-  return line
 end
 
 local function annotate(tip, item)
@@ -108,7 +111,7 @@ local function annotate(tip, item)
 
   if not shift then
     if priceLine then tip:AddLine(priceLine) end
-    if #holders > 0 then tip:AddLine(holdersLine(holders)) end
+    if #holders > 0 then addHolders(tip, holders) end
     if hasUses and FP:GetSetting("tipLine") then tip:AddLine(summaryLine(u)) end
     if FP:GetSetting("tipHint") and FP:GetSetting("tipShift") and (hasUses or #holders > 0) then
       tip:AddLine(FAINT .. "Shift: details|r")
@@ -117,7 +120,7 @@ local function annotate(tip, item)
     return
   end
 
-  -- Shift: the price (and a stack's worth), then who has it, by bags and bank
+  -- Shift: the price (and a stack's worth), then who has it
   if priceLine then
     tip:AddLine(" ")
     tip:AddLine(priceLine)
@@ -128,13 +131,7 @@ local function annotate(tip, item)
   end
   if #holders > 0 then
     tip:AddLine(" ")
-    tip:AddLine(GOLD .. "On hand|r")
-    for _, h in ipairs(holders) do
-      local where = {}
-      if h.bags > 0 then where[#where + 1] = h.bags .. " bags" end
-      if h.bank > 0 then where[#where + 1] = h.bank .. " bank" end
-      tip:AddDoubleLine("  " .. FP:CharName(h.key), h.total .. MUTED .. "  (" .. table.concat(where, ", ") .. ")|r", 1, 1, 1, 1, 1, 1)
-    end
+    addHolders(tip, holders)
   end
   if not hasUses then tip:Show(); return end
 

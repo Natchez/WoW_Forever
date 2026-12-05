@@ -267,6 +267,25 @@ def build_profs(c, trainers, inv):
     return out, reagent_ids
 
 
+CHEST_PREFIX = "Chests: "
+
+
+def farm_rows(loot):
+    """Per-mob farming stats (ForeverMetrics 0.17.19): mobs with tracked kills, and chests."""
+    out = []
+    for name, e in as_dict(loot.get("mobs")).items():
+        e = as_dict(e)
+        chest = str(name).startswith(CHEST_PREFIX)
+        if (e.get("opened", 0) if chest else e.get("tk", 0)) <= 0 or name == "Unknown":
+            continue
+        out.append({"name": name[len(CHEST_PREFIX):] if chest else name, "chest": chest,
+                    **{k: e.get(k, 0) for k in ("tk", "secs", "copper", "vendor", "items", "looted", "opened",
+                                                 "kills", "greens", "blues", "purples")},
+                    "cloth": {k: v for k, v in as_dict(e.get("cloth")).items() if v}})
+    out.sort(key=lambda r: -(r["opened"] if r["chest"] else r["tk"]))
+    return out
+
+
 def build_char(key, c, trainers=None):
     s = as_dict(c.get("stats"))
     loot = as_dict(c.get("loot"))
@@ -304,7 +323,8 @@ def build_char(key, c, trainers=None):
                  "items": sorted(({"name": as_dict(v).get("n"), "id": as_dict(v).get("id"), "q": as_dict(v).get("q"),
                                    "c": as_dict(v).get("c", 0)} for v in as_dict(loot.get("items")).values()),
                                  key=lambda x: (-(x["c"] or 0), x["name"] or "")),
-                 "longestDry": loot.get("longestDry", 0)},
+                 "longestDry": loot.get("longestDry", 0),
+                 "farm": farm_rows(loot)},
         **profs_and_bags(c, trainers or {}),
     }
 

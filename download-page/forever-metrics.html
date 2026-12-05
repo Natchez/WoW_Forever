@@ -122,6 +122,12 @@ button:disabled { opacity: .55; cursor: default; filter: none; }
 .lootlist { max-height: 360px; overflow-y: auto; }
 .finds .qty { font: 12px/1 var(--mono); color: var(--muted); }
 .sw { width: 10px; height: 10px; border-radius: 2px; box-shadow: 0 0 0 1px var(--faint); flex: none; }
+.tbl-wrap { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tbl th { text-align: right; font: 600 11.5px/1.2 var(--body); color: var(--muted); padding: 0 8px 6px; white-space: nowrap; }
+.tbl td { text-align: right; padding: 6px 8px; border-top: 1px solid var(--rule); white-space: nowrap; }
+.tbl th:first-child, .tbl td:first-child { text-align: left; padding-left: 0; }
+.tbl td.hi { font-weight: 600; }
 .finds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
 .finds li { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; }
 .finds .meta { grid-column: 2; font-size: 12px; color: var(--muted); }
@@ -289,7 +295,7 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     for (var k in attrs || {}) {
       if (k === "text") e.textContent = attrs[k];
       else if (k === "style") e.setAttribute("style", attrs[k]);
-      else e.setAttribute(k, attrs[k]);
+      else if (attrs[k] != null) e.setAttribute(k, attrs[k]);
     }
     (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return e;
@@ -426,6 +432,9 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     // loot, filterable by quality
     box.appendChild(renderLoot(c));
 
+    // farming by mob (ForeverMetrics 0.17.19)
+    box.appendChild(renderFarm(c));
+
     // most hunted
     // each mob links to a Wowhead Classic search, opened on its NPCs tab (drop table one click away)
     var hunted = c.kills.map(function (r) {
@@ -447,6 +456,51 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       ]);
     }) : [empty("No gathering yet.")]));
 
+  }
+
+  // ---------- farming ----------
+  // coin, vendor value and cloth per kill and per hour, one row per mob type
+  function renderFarm(c) {
+    var rows = (c.loot.farm || []).filter(function (r) { return !r.chest; });
+    var chests = (c.loot.farm || []).filter(function (r) { return r.chest; });
+    function per(x, d) { return d > 0 ? (x || 0) / d : 0; }
+    function dec(x) { return x >= 10 ? n(Math.round(x)) : x.toFixed(1); }
+    function clothSum(r) { return Object.keys(r.cloth).reduce(function (t, k) { return t + r.cloth[k]; }, 0); }
+    function clothTip(r) {
+      return Object.keys(r.cloth).map(function (k) { return k.replace(" Cloth", "") + " " + dec(per(r.cloth[k], r.tk)) + " per kill"; }).join(" · ");
+    }
+    var body = [];
+    if (!rows.length && !chests.length) {
+      body.push(empty("Farming stats start with ForeverMetrics 0.17.19: kill and loot some mobs, then upload your saved file again."));
+      return panel("Farming by mob", true, body);
+    }
+    if (rows.length) {
+      var head = ["Mob", "Kills", "Time", "Coin / kill", "Vendor / kill", "Cloth / kill", "Value / hour", "Cloth / hour", "Green+"];
+      body.push(el("div", { "class": "tbl-wrap" }, [el("table", { "class": "tbl" }, [
+        el("thead", null, [el("tr", null, head.map(function (h) { return el("th", { text: h }); }))]),
+        el("tbody", null, rows.slice(0, 15).map(function (r) {
+          var hrs = r.secs / 3600, value = r.copper + r.vendor, cloth = clothSum(r);
+          var drops = r.greens + r.blues + r.purples;
+          return el("tr", null, [
+            el("td", { text: r.name }), el("td", { text: n(r.tk) }), el("td", { text: dur(r.secs) }),
+            el("td", { text: gold(Math.floor(per(r.copper, r.tk))) }), el("td", { text: gold(Math.floor(per(r.vendor, r.tk))) }),
+            el("td", { text: cloth ? dec(per(cloth, r.tk)) : "–", "data-tip": cloth ? clothTip(r) : null }),
+            el("td", { "class": "hi", text: hrs >= 0.05 ? gold(Math.floor(value / hrs)) : "–" }),
+            el("td", { text: hrs >= 0.05 && cloth ? n(Math.round(cloth / hrs)) : "–" }),
+            el("td", { text: drops ? "1 per " + n(Math.round(r.kills / drops)) : "–", "data-tip": n(drops) + " green or better in " + n(r.kills) + " kills (all time)" })
+          ]);
+        }))
+      ])]));
+    }
+    if (chests.length) {
+      body.push(el("p", { "class": "muted", style: "margin:12px 0 0;font-size:13px", text: "Chests: " + chests.map(function (r) {
+        return r.name + " " + n(r.opened) + " opened, " + gold(Math.floor(per(r.copper + r.vendor, r.opened))) + " each" +
+          (r.greens + r.blues ? ", " + n(r.greens + r.blues) + " green+" : "");
+      }).join(" · ") }));
+    }
+    body.push(el("p", { "class": "muted", style: "margin:10px 0 0;font-size:12px",
+      text: "From ForeverMetrics 0.17.19 on. Value is coin plus what the items sell to a vendor; cloth is counted on its own. Time is the gap between kills, when under 5 minutes. In a mixed camp, loot goes to the last mob type killed, so compare the camp as a whole." }));
+    return panel("Farming by mob", true, body);
   }
 
   // ---------- loot ----------

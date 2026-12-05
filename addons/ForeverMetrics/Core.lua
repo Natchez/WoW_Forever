@@ -101,6 +101,8 @@ local function ensureLoot(c)
 end
 FM.EnsureLoot = ensureLoot
 
+FM.CHEST_PREFIX = "Chests: " -- per-mob loot key for chests opened in a zone
+
 -- "crates" for Waylaid Crates, "writs" for Craftsman's Writs
 function FM.CrateKind(name)
   if type(name) ~= "string" then return nil end
@@ -678,6 +680,12 @@ function H.CHAT_MSG_MONEY(msg)
   local total = g * 10000 + s * 100 + cp
   FM.char.stats.goldLooted = FM.char.stats.goldLooted + total
   FM.session.goldLooted = FM.session.goldLooted + total
+  -- coin from the corpse (or chest) whose loot window just opened
+  local lm = FM.lootMob
+  if lm and GetTime() - lm.t < 10 and total > 0 then
+    local e = FM.char.loot.mobs[lm.mob]
+    if e then e.copper = (e.copper or 0) + total end
+  end
 end
 
 function H.CHAT_MSG_COMBAT_XP_GAIN(msg)
@@ -691,7 +699,13 @@ function H.CHAT_MSG_COMBAT_XP_GAIN(msg)
   FM.session.kills = FM.session.kills + 1
   local zone = ZoneName()
   bump(c.loot.mobs, mob, "kills"); bump(c.loot.zones, zone, "kills")
-  FM.lastKill = { name = mob, zone = zone, t = GetTime() }
+  -- farming stats: kills since per-mob tracking began, and time spent on
+  -- this mob (the gap since your last kill, if under 5 minutes)
+  local e, now = c.loot.mobs[mob], GetTime()
+  e.tk = (e.tk or 0) + 1
+  local prev = FM.lastKill
+  if prev and now - prev.t <= 300 then e.secs = (e.secs or 0) + (now - prev.t) end
+  FM.lastKill = { name = mob, zone = zone, t = now }
 end
 
 function H.CHAT_MSG_LOOT(msg)
@@ -783,25 +797,41 @@ function FM:RecordCorpseLoot()
   local L = c.loot
   -- Count each corpse once, even if you reopen it
   local guid = GetLootSourceInfo and safe((GetLootSourceInfo(1)))
+  local lk = self.lastKill
+  local fresh = lk and (GetTime() - lk.t) < 120
+  local mob = fresh and lk.name or "Unknown"
+  local zone = fresh and lk.zone or ZoneName()
+  -- chests and other objects: counted per zone, not as the last mob killed
+  local chest = type(guid) == "string" and guid:find("^GameObject") ~= nil
+  if chest then mob, zone = FM.CHEST_PREFIX .. ZoneName(), ZoneName() end
+  self.lootMob = { mob = mob, t = GetTime() } -- coin looted next goes to this mob
   if guid then
     if self.seenLoot[guid] then return end
     self.seenLoot[guid] = true
     self.seenLootN = self.seenLootN + 1
     if self.seenLootN > 400 then self.seenLoot, self.seenLootN = { [guid] = true }, 1 end
   end
-  local lk = self.lastKill
-  local fresh = lk and (GetTime() - lk.t) < 120
-  local mob = fresh and lk.name or "Unknown"
-  local zone = fresh and lk.zone or ZoneName()
+  bump(L.mobs, mob, chest and "opened" or "looted")
+  local me = L.mobs[mob]
+  me.cloth = me.cloth or {}
 
   for slot = 1, GetNumLootItems() do
     local _, name, qty, _, quality = GetLootSlotInfo(slot)
     name, qty, quality = safe(name), safe(qty), safe(quality)
     if name and quality and (qty or 0) > 0 then
       L.q[quality] = (L.q[quality] or 0) + 1
-      if CLOTH_SET[name] then L.cloth[name] = (L.cloth[name] or 0) + qty end
+      if CLOTH_SET[name] then
+        L.cloth[name] = (L.cloth[name] or 0) + qty
+        me.cloth[name] = (me.cloth[name] or 0) + qty
+      end
       -- tally every item so the stats page can list loot by quality
       local slotLink = GetLootSlotLink and safe(GetLootSlotLink(slot))
+      -- vendor value per mob (what the items sell to a merchant for)
+      local info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+      local okI, _, _, _, _, _, _, _, _, _, _, sell = pcall(info, slotLink or name)
+      sell = okI and tonumber(safe(sell)) or nil
+      if sell and sell > 0 then me.vendor = (me.vendor or 0) + sell * qty end
+      me.items = (me.items or 0) + qty
       local iid = type(slotLink) == "string" and tonumber(slotLink:match("|Hitem:(%d+)")) or nil
       local key = iid or name
       local tally = L.items[key] or { n = name, q = quality, id = iid, c = 0 }
@@ -902,6 +932,8 @@ SlashCmdList.FOREVERMETRICS = function(arg)
     if FM.APCommand then FM:APCommand(rest) end
   elseif cmd == "talents" or cmd == "talent" then
     if FM.TalentsCommand then FM:TalentsCommand(rest) end
+  elseif cmd == "farm" then
+    if FM.FarmCommand then FM:FarmCommand() end
   elseif cmd == "gold" then
     if FM.GoldCommand then FM:GoldCommand() end
   elseif cmd == "stats" then

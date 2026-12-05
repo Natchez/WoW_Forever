@@ -185,6 +185,14 @@ local function mergeLoot(chars)
         d.kills = d.kills + (e.kills or 0); d.greens = d.greens + (e.greens or 0)
         d.blues = d.blues + (e.blues or 0); d.purples = d.purples + (e.purples or 0)
         d.crates = (d.crates or 0) + (e.crates or 0)
+        -- farming stats (per-mob tracking, v0.17.19)
+        for _, f in ipairs({ "tk", "secs", "copper", "vendor", "items", "looted", "opened" }) do
+          if e[f] then d[f] = (d[f] or 0) + e[f] end
+        end
+        if e.cloth then
+          d.cloth = d.cloth or {}
+          for cn, n in pairs(e.cloth) do d.cloth[cn] = (d.cloth[cn] or 0) + n end
+        end
         m[src][k] = d
       end
     end
@@ -322,6 +330,93 @@ function R.Luck(chars)
   return table.concat(out)
 end
 
+---------------------------------------------------------------------------
+-- Farming: coin, vendor value, cloth and greens per kill and per hour, for
+-- each mob type, so two farming spots can be compared side by side
+---------------------------------------------------------------------------
+
+local CLOTH_SHORT = { ["Linen Cloth"] = "Linen", ["Wool Cloth"] = "Wool", ["Silk Cloth"] = "Silk",
+  ["Mageweave Cloth"] = "Mageweave", ["Runecloth"] = "Runecloth", ["Felcloth"] = "Felcloth" }
+local MUTED = "|cffa8977a"
+
+local function per(n, d) return (d and d > 0) and (n or 0) / d or 0 end
+local function dec(x) return x >= 10 and ("%d"):format(x + 0.5) or ("%.1f"):format(x) end
+
+-- one mob's lines; zone filter is optional
+local function farmLines(name, e)
+  local k = e.tk or 0
+  local cloth, cparts = 0, {}
+  for cn, n in pairs(e.cloth or {}) do cloth = cloth + n end
+  for _, cn in ipairs(FM.CLOTH) do
+    local n = e.cloth and e.cloth[cn]
+    if n and n > 0 then cparts[#cparts + 1] = ("%s %s"):format(CLOTH_SHORT[cn] or cn, dec(per(n, k))) end
+  end
+  local value = (e.copper or 0) + (e.vendor or 0)
+  local hrs = (e.secs or 0) / 3600
+  local out = {}
+  out[#out + 1] = ("  |cffffffff%s|r  %s%s kills tracked · %s farming|r\n"):format(name, MUTED, commas(k), dur(e.secs))
+  out[#out + 1] = ("    per kill: %s coin + %s vendor = |cffffffff%s|r%s\n"):format(
+    money(math.floor(per(e.copper, k))), money(math.floor(per(e.vendor, k))), money(math.floor(per(value, k))),
+    cloth > 0 and ("  ·  %s cloth (%s)"):format(dec(per(cloth, k)), table.concat(cparts, ", ")) or "  ·  no cloth yet")
+  local drops = (e.greens or 0) + (e.blues or 0) + (e.purples or 0)
+  local hour = hrs >= 0.05 and ("    per hour: |cffffffff%s|r%s  ·  %s kills\n"):format(money(math.floor(value / hrs)),
+    cloth > 0 and ("  ·  %s cloth"):format(commas(cloth / hrs + 0.5)) or "", commas(k / hrs + 0.5)) or ""
+  out[#out + 1] = hour
+  out[#out + 1] = ("    green+ (all kills): %s\n"):format(rate(drops, e.kills or 0))
+  return table.concat(out)
+end
+
+-- mobs with tracked kills, most farmed first; zone filters to one zone's mobs
+function FM:FarmList(chars, minKills)
+  local m = mergeLoot(chars)
+  local list, chests = {}, {}
+  for name, e in pairs(m.mobs) do
+    if name:find("^" .. FM.CHEST_PREFIX) then
+      if (e.opened or 0) > 0 then chests[#chests + 1] = { n = name:sub(#FM.CHEST_PREFIX + 1), e = e } end
+    elseif name ~= "Unknown" and (e.tk or 0) >= (minKills or 1) then
+      list[#list + 1] = { n = name, e = e }
+    end
+  end
+  table.sort(list, function(a, b) return (a.e.tk or 0) > (b.e.tk or 0) end)
+  table.sort(chests, function(a, b) return a.e.opened > b.e.opened end)
+  return list, chests
+end
+
+function R.Farm(chars)
+  local list, chests = FM:FarmList(chars)
+  local out = { hdr("Farming by mob") }
+  out[#out + 1] = MUTED .. "Counts loot from kills since Forever Metrics 0.17.19. Time is the gap between kills (under 5 minutes) while farming that mob. Vendor is what the items sell to a merchant for; cloth is shown on its own.|r\n\n"
+  if #list == 0 then out[#out + 1] = "  Nothing yet: kill and loot a few mobs.\n" end
+  for i = 1, math.min(#list, 15) do out[#out + 1] = farmLines(list[i].n, list[i].e) .. "\n" end
+  if #chests > 0 then
+    out[#out + 1] = hdr("Chests opened")
+    for _, c in ipairs(chests) do
+      local e = c.e
+      out[#out + 1] = ("  %s  %s%d opened|r  ·  %s coin + %s vendor each%s\n"):format(c.n, MUTED, e.opened,
+        money(math.floor(per(e.copper, e.opened))), money(math.floor(per(e.vendor, e.opened))),
+        ((e.greens or 0) + (e.blues or 0)) > 0 and ("  ·  " .. qcolor(2, (e.greens + e.blues) .. " green+")) or "")
+    end
+  end
+  return table.concat(out)
+end
+
+-- /fm farm: this zone's mobs, short
+function FM:FarmCommand()
+  local list = FM:FarmList({ FM.char })
+  print("|cffe8c27aForever Metrics|r farming on this character (per kill: coin + vendor, cloth):")
+  for i = 1, math.min(#list, 8) do
+    local x, e = list[i], list[i].e
+    local cloth = 0
+    for _, n in pairs(e.cloth or {}) do cloth = cloth + n end
+    local hrs = (e.secs or 0) / 3600
+    print(("  %s  %s kills · %s + %s · %s cloth%s"):format(x.n, e.tk, money(math.floor(per(e.copper, e.tk))),
+      money(math.floor(per(e.vendor, e.tk))), dec(per(cloth, e.tk)),
+      hrs >= 0.05 and (" · " .. money(math.floor(((e.copper or 0) + (e.vendor or 0)) / hrs)) .. "/hr") or ""))
+  end
+  if #list == 0 then print("  Nothing yet: kill and loot a few mobs.") end
+  print("  Full list: /fm > Activity > Farming")
+end
+
 function R.Activity(chars)
   if state.act == "loot" then return R.Loot(chars) end
   if state.act == "luck" then return R.Luck(chars) end
@@ -431,7 +526,8 @@ local function buildSections()
     { key = "activity", label = "Activity", tabs = {
         { label = "Feed", kind = "text", char = true, render = R.Feed },
         { label = "Loot log", kind = "text", char = true, render = R.Loot },
-        { label = "Luck", kind = "text", char = true, render = R.Luck } } },
+        { label = "Luck", kind = "text", char = true, render = R.Luck },
+        { label = "Farming", kind = "text", char = true, render = R.Farm } } },
     { key = "gathering", label = "Gathering", tabs = {
         { kind = "text", char = true, render = R.Gathering } } },
     { key = "combat", label = "Combat", tabs = {

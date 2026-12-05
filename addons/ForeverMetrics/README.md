@@ -1,4 +1,4 @@
-# Forever Metrics (v0.17.18)
+# Forever Metrics (v0.17.19)
 
 A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity feed and stats for every character, and you can swap between characters or view totals for your whole account.
 
@@ -18,6 +18,7 @@ A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity
 - `/fm feed test` shows a sample entry and prints whether the feed is on, visible, and on screen. `/fm feed reset` puts it back in its default spot.
 - `/fm move` unlocks the feed for dragging without Edit Mode (run it again to lock)
 - `/fm gold` lists every character's gold and the total.
+- `/fm farm` prints this character's farming stats per mob: kills, coin and vendor value per kill, cloth per kill and value per hour. The full list is under Activity > Farming.
 - `/fm stats test` (temporary, v0.17.13) prints which stats pane this client uses, whether addons can add rows to it, and what each stat function returns (hit, weapon skill, armor, spell power, item level...). Run it with the character window open and a mob targeted.
 - `/fm minimap test` (temporary, v0.17.3) lists every minimap tracking option the game offers addons, to check whether Forever can track vendors, repair and trainers on the minimap.
 - `/fm threat test` (temporary, v0.16.9) prints what the game's threat functions return for your target, for you, your pet and your party, and marks any value the game hides from addons as SECRET. `/fm threat watch` (from v0.16.10) puts one compact line in the on-screen feed whenever threat changes while you fight, like `[T] Kolkar Wrangler: Kil'hala 100% tank · You 72% · Lindabelcher secret`, and a count of threat events after each fight. These lines aren't saved to your activity history. With the feed turned off they go to chat. This is to check whether a threat meter can work on Forever.
@@ -44,7 +45,7 @@ A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity
   - **Chat**
   - **Quality of Life**
 
-The window title shows the installed version, like "Forever Metrics v0.17.18", and so does the "loaded" line in chat at login.
+The window title shows the installed version, like "Forever Metrics v0.17.19", and so does the "loaded" line in chat at login.
 
 `<` and `>` at the top right switch characters (including "All Characters") on pages that show one character's data. `/fm settings` opens straight to the Options pages.
 
@@ -228,3 +229,13 @@ Use the `<` and `>` buttons to cycle through your characters and "All Characters
 - Skill levels appear after the first skill-up on each character.
 - Forever's controller mode is labeled alpha, so button names may change. If a button stops responding, `/fm debug` will show it.
 - Forever beta bug: some addons report that SavedVariables aren't reloaded on login, which would reset your data each session. That's a Blizzard bug and should be fixed by launch.
+
+## Farming by mob (v0.17.19)
+Activity > Farming compares farming spots, one entry per mob type (all characters, or the one picked in the window):
+- **Per kill:** coin looted, vendor value of the items (what a merchant pays), and cloth by type.
+- **Per hour:** coin + vendor value, cloth and kills. Time is the gap between your kills, counted when it's under 5 minutes, and goes to the mob you just killed.
+- **Green+:** how often the mob has dropped a green or better, over every kill on record.
+- **Chests opened:** chests and other lootable objects, per zone, with coin and vendor value per chest.
+
+It starts counting from v0.17.19. To compare two spots, farm each for about an hour. Coin in a group counts your share. Loot goes to the last mob you killed, so a mixed camp's loot can land on the wrong one of its mobs; compare camps rather than single mob types when they're mixed.
+

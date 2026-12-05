@@ -469,21 +469,24 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     function clothTip(r) {
       return Object.keys(r.cloth).map(function (k) { return k.replace(" Cloth", "") + " " + dec(per(r.cloth[k], r.tk)) + " per kill"; }).join(" · ");
     }
-    var body = [];
-    if (!rows.length && !chests.length) {
+    var body = [], picks = c.loot.pick || [];
+    var anyPick = rows.some(function (r) { return r.picked > 0; });
+    if (!rows.length && !chests.length && !picks.length) {
       body.push(empty("Farming stats start with ForeverMetrics 0.17.19: kill and loot some mobs, then upload your saved file again."));
       return panel("Farming by mob", true, body);
     }
     if (rows.length) {
-      var head = ["Mob", "Kills", "Time", "Coin / kill", "Vendor / kill", "Cloth / kill", "Value / hour", "Cloth / hour", "Green+"];
+      var head = ["Mob", "Kills", "Time", "Coin / kill", "Vendor / kill"].concat(anyPick ? ["Picked / kill"] : [])
+        .concat(["Cloth / kill", "Value / hour", "Cloth / hour", "Green+"]);
       body.push(el("div", { "class": "tbl-wrap" }, [el("table", { "class": "tbl" }, [
         el("thead", null, [el("tr", null, head.map(function (h) { return el("th", { text: h }); }))]),
         el("tbody", null, rows.slice(0, 15).map(function (r) {
-          var hrs = r.secs / 3600, value = r.copper + r.vendor, cloth = clothSum(r);
+          var hrs = r.secs / 3600, value = r.copper + r.vendor + (r.picked || 0), cloth = clothSum(r);
           var drops = r.greens + r.blues + r.purples;
           return el("tr", null, [
             el("td", { text: r.name }), el("td", { text: n(r.tk) }), el("td", { text: dur(r.secs) }),
             el("td", { text: gold(Math.floor(per(r.copper, r.tk))) }), el("td", { text: gold(Math.floor(per(r.vendor, r.tk))) }),
+            anyPick ? el("td", { text: r.picked ? gold(Math.floor(per(r.picked, r.tk))) : "–" }) : null,
             el("td", { text: cloth ? dec(per(cloth, r.tk)) : "–", "data-tip": cloth ? clothTip(r) : null }),
             el("td", { "class": "hi", text: hrs >= 0.05 ? gold(Math.floor(value / hrs)) : "–" }),
             el("td", { text: hrs >= 0.05 && cloth ? n(Math.round(cloth / hrs)) : "–" }),
@@ -498,8 +501,19 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
           (r.greens + r.blues ? ", " + n(r.greens + r.blues) + " green+" : "");
       }).join(" · ") }));
     }
+    if (picks.length) {
+      var pt = picks.reduce(function (t, r) { return { tries: t.tries + r.tries, picks: t.picks + r.picks, v: t.v + r.copper + r.vendor }; }, { tries: 0, picks: 0, v: 0 });
+      body.push(el("h4", { style: "margin:16px 0 8px;font:600 12.5px/1.2 var(--body);color:var(--muted)",
+        text: "Pickpocketing: " + gold(pt.v) + " from " + n(pt.picks) + " picks in " + n(pt.tries) + " tries" }));
+      body.push(el("ul", { "class": "finds" }, picks.slice(0, 8).map(function (r) {
+        return el("li", { style: "grid-template-columns:1fr auto" }, [
+          el("span", { text: r.name + " · " + n(r.picks) + "/" + n(r.tries) + " picks" + (r.items.length ? " · " + r.items.map(function (x) { return x.name + " ×" + n(x.value); }).join(", ") : "") }),
+          el("span", { "class": "qty", text: gold(Math.floor(per(r.copper + r.vendor, r.picks))) + " per pick" })
+        ]);
+      })));
+    }
     body.push(el("p", { "class": "muted", style: "margin:10px 0 0;font-size:12px",
-      text: "From ForeverMetrics 0.17.19 on. Value is coin plus what the items sell to a vendor; cloth is counted on its own. Time is the gap between kills, when under 5 minutes. In a mixed camp, loot goes to the last mob type killed, so compare the camp as a whole." }));
+      text: "From ForeverMetrics 0.17.19 on (pickpocketing from 0.17.20). Value is coin plus what the items sell to a vendor; cloth is counted on its own. Time is the gap between kills, when under 5 minutes. In a mixed camp, loot goes to the last mob type killed, so compare the camp as a whole." }));
     return panel("Farming by mob", true, body);
   }
 

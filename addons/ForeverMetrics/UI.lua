@@ -171,7 +171,7 @@ end
 
 -- Merge loot data across the characters in view
 local function mergeLoot(chars)
-  local m = { q = {}, cloth = {}, mobs = {}, zones = {}, notable = {}, kills = 0,
+  local m = { q = {}, cloth = {}, mobs = {}, zones = {}, notable = {}, kills = 0, pick = {},
               dry = {}, longest = 0, blueDry = {}, crates = 0, writs = 0, crateDry = {} }
   for _, c in ipairs(chars) do
     if FM.EnsureLoot then FM.EnsureLoot(c) end
@@ -195,6 +195,13 @@ local function mergeLoot(chars)
         end
         m[src][k] = d
       end
+    end
+    for k, e in pairs(L.pick or {}) do
+      local d = m.pick[k] or { tries = 0, picks = 0, copper = 0, vendor = 0, items = {} }
+      d.tries, d.picks = d.tries + (e.tries or 0), d.picks + (e.picks or 0)
+      d.copper, d.vendor = d.copper + (e.copper or 0), d.vendor + (e.vendor or 0)
+      for iname, n in pairs(e.items or {}) do d.items[iname] = (d.items[iname] or 0) + n end
+      m.pick[k] = d
     end
     for _, n in ipairs(L.notable) do m.notable[#m.notable + 1] = { n = n, c = c } end
     -- crates and writs from the item tally (counts ones looted before v0.17.9 too)
@@ -343,20 +350,22 @@ local function per(n, d) return (d and d > 0) and (n or 0) / d or 0 end
 local function dec(x) return x >= 10 and ("%d"):format(x + 0.5) or ("%.1f"):format(x) end
 
 -- one mob's lines; zone filter is optional
-local function farmLines(name, e)
+local function farmLines(name, e, p)
   local k = e.tk or 0
+  local pv = p and ((p.copper or 0) + (p.vendor or 0)) or 0
   local cloth, cparts = 0, {}
   for cn, n in pairs(e.cloth or {}) do cloth = cloth + n end
   for _, cn in ipairs(FM.CLOTH) do
     local n = e.cloth and e.cloth[cn]
     if n and n > 0 then cparts[#cparts + 1] = ("%s %s"):format(CLOTH_SHORT[cn] or cn, dec(per(n, k))) end
   end
-  local value = (e.copper or 0) + (e.vendor or 0)
+  local value = (e.copper or 0) + (e.vendor or 0) + pv
   local hrs = (e.secs or 0) / 3600
   local out = {}
   out[#out + 1] = ("  |cffffffff%s|r  %s%s kills tracked · %s farming|r\n"):format(name, MUTED, commas(k), dur(e.secs))
-  out[#out + 1] = ("    per kill: %s coin + %s vendor = |cffffffff%s|r%s\n"):format(
-    money(math.floor(per(e.copper, k))), money(math.floor(per(e.vendor, k))), money(math.floor(per(value, k))),
+  out[#out + 1] = ("    per kill: %s coin + %s vendor%s = |cffffffff%s|r%s\n"):format(
+    money(math.floor(per(e.copper, k))), money(math.floor(per(e.vendor, k))),
+    pv > 0 and (" + " .. money(math.floor(per(pv, k))) .. " picked") or "", money(math.floor(per(value, k))),
     cloth > 0 and ("  ·  %s cloth (%s)"):format(dec(per(cloth, k)), table.concat(cparts, ", ")) or "  ·  no cloth yet")
   local drops = (e.greens or 0) + (e.blues or 0) + (e.purples or 0)
   local hour = hrs >= 0.05 and ("    per hour: |cffffffff%s|r%s  ·  %s kills\n"):format(money(math.floor(value / hrs)),
@@ -385,9 +394,10 @@ end
 function R.Farm(chars)
   local list, chests = FM:FarmList(chars)
   local out = { hdr("Farming by mob") }
-  out[#out + 1] = MUTED .. "Counts loot from kills since Forever Metrics 0.17.19. Time is the gap between kills (under 5 minutes) while farming that mob. Vendor is what the items sell to a merchant for; cloth is shown on its own.|r\n\n"
+  out[#out + 1] = MUTED .. "Counts loot from kills since Forever Metrics 0.17.19. Time is the gap between kills (under 5 minutes) while farming that mob. Vendor is what the items sell to a merchant for; cloth is shown on its own. Picked is pickpocket value (from 0.17.20).|r\n\n"
   if #list == 0 then out[#out + 1] = "  Nothing yet: kill and loot a few mobs.\n" end
-  for i = 1, math.min(#list, 15) do out[#out + 1] = farmLines(list[i].n, list[i].e) .. "\n" end
+  local picks = mergeLoot(chars).pick
+  for i = 1, math.min(#list, 15) do out[#out + 1] = farmLines(list[i].n, list[i].e, picks[list[i].n]) .. "\n" end
   if #chests > 0 then
     out[#out + 1] = hdr("Chests opened")
     for _, c in ipairs(chests) do
@@ -396,6 +406,42 @@ function R.Farm(chars)
         money(math.floor(per(e.copper, e.opened))), money(math.floor(per(e.vendor, e.opened))),
         ((e.greens or 0) + (e.blues or 0)) > 0 and ("  ·  " .. qcolor(2, (e.greens + e.blues) .. " green+")) or "")
     end
+  end
+  return table.concat(out)
+end
+
+-- Pickpocketing per mob type
+function R.Pick(chars)
+  local m = mergeLoot(chars)
+  local list, tries, picks, value = {}, 0, 0, 0
+  for name, e in pairs(m.pick) do
+    if e.tries > 0 or e.picks > 0 then
+      list[#list + 1] = { n = name, e = e }
+      tries, picks, value = tries + e.tries, picks + e.picks, value + e.copper + e.vendor
+    end
+  end
+  table.sort(list, function(a, b) return (a.e.copper + a.e.vendor) > (b.e.copper + b.e.vendor) end)
+  local out = { hdr("Pickpocketing") }
+  out[#out + 1] = MUTED .. "From Forever Metrics 0.17.20. A try is a Pick Pocket cast; a pick is one that opened a loot window. Value is coin plus what the items sell to a vendor. Pickpocket value also shows per kill under Farming > By mob.|r\n\n"
+  if #list == 0 then
+    out[#out + 1] = "  Nothing yet: Pick Pocket a few mobs (rogues only).\n"
+    return table.concat(out)
+  end
+  out[#out + 1] = ("  |cffffffff%s|r from %s picks in %s tries  ·  %s per pick\n\n"):format(
+    money(value), commas(picks), commas(tries), money(math.floor(per(value, picks))))
+  for i = 1, math.min(#list, 15) do
+    local x, e = list[i], list[i].e
+    local items = {}
+    for iname, n in pairs(e.items) do items[#items + 1] = { n = iname, c = n } end
+    table.sort(items, function(a, b) return a.c > b.c end)
+    local top = {}
+    for j = 1, math.min(#items, 4) do top[#top + 1] = ("%s ×%d"):format(items[j].n, items[j].c) end
+    out[#out + 1] = ("  |cffffffff%s|r  %s%d picks in %d tries (%d%%)|r\n"):format(x.n, MUTED, e.picks, e.tries,
+      per(e.picks, e.tries) * 100 + 0.5)
+    out[#out + 1] = ("    per pick: %s coin + %s vendor = |cffffffff%s|r\n"):format(money(math.floor(per(e.copper, e.picks))),
+      money(math.floor(per(e.vendor, e.picks))), money(math.floor(per(e.copper + e.vendor, e.picks))))
+    if #top > 0 then out[#out + 1] = "    " .. MUTED .. table.concat(top, "  ·  ") .. "|r\n" end
+    out[#out + 1] = "\n"
   end
   return table.concat(out)
 end
@@ -414,7 +460,7 @@ function FM:FarmCommand()
       hrs >= 0.05 and (" · " .. money(math.floor(((e.copper or 0) + (e.vendor or 0)) / hrs)) .. "/hr") or ""))
   end
   if #list == 0 then print("  Nothing yet: kill and loot a few mobs.") end
-  print("  Full list: /fm > Activity > Farming")
+  print("  Full list: /fm > Farming")
 end
 
 function R.Activity(chars)
@@ -526,8 +572,10 @@ local function buildSections()
     { key = "activity", label = "Activity", tabs = {
         { label = "Feed", kind = "text", char = true, render = R.Feed },
         { label = "Loot log", kind = "text", char = true, render = R.Loot },
-        { label = "Luck", kind = "text", char = true, render = R.Luck },
-        { label = "Farming", kind = "text", char = true, render = R.Farm } } },
+        { label = "Luck", kind = "text", char = true, render = R.Luck } } },
+    { key = "farming", label = "Farming", tabs = {
+        { label = "By mob", kind = "text", char = true, render = R.Farm },
+        { label = "Pickpocket", kind = "text", char = true, render = R.Pick } } },
     { key = "gathering", label = "Gathering", tabs = {
         { kind = "text", char = true, render = R.Gathering } } },
     { key = "combat", label = "Combat", tabs = {

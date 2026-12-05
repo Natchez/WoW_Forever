@@ -94,6 +94,7 @@ local function ensureLoot(c)
   L.zones = L.zones or {}     -- zone -> { kills, greens, blues, purples }
   L.notable = L.notable or {} -- green+ finds, oldest first
   L.items = L.items or {}     -- every item looted from corpses: id (or name) -> { n, q, id, c }
+  L.pick = L.pick or {}       -- pickpocketing per mob: { tries, picks, copper, vendor, items = { name -> n } }
   L.lastGreenKill = L.lastGreenKill or c.stats.kills
   L.lastBlueKill = L.lastBlueKill or c.stats.kills
   L.longestDry = L.longestDry or 0
@@ -683,7 +684,7 @@ function H.CHAT_MSG_MONEY(msg)
   -- coin from the corpse (or chest) whose loot window just opened
   local lm = FM.lootMob
   if lm and GetTime() - lm.t < 10 and total > 0 then
-    local e = FM.char.loot.mobs[lm.mob]
+    local e = (lm.pick and FM.char.loot.pick or FM.char.loot.mobs)[lm.mob]
     if e then e.copper = (e.copper or 0) + total end
   end
 end
@@ -768,6 +769,15 @@ function H.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
   local name = safe(GetSpellNameCompat(spellID))
   local g = name and GATHER_SPELLS[name]
   if g then FM.pendingGather = { type = g, t = GetTime() } end
+  -- Pick Pocket (spell 921): the next loot window is the target's pockets
+  if safe(spellID) == 921 or (name and name == safe(GetSpellNameCompat(921))) then
+    local mob = safe(UnitName("target")) or "Unknown"
+    FM.pendingPick = { mob = mob, t = GetTime() }
+    local P = FM.char.loot.pick
+    local e = P[mob] or { tries = 0, picks = 0 }
+    e.tries = e.tries + 1
+    P[mob] = e
+  end
 end
 
 function H.LOOT_OPENED()
@@ -775,6 +785,9 @@ function H.LOOT_OPENED()
   if IsFishingLoot and IsFishingLoot() then g = "Fishing"
   elseif FM.pendingGather and GetTime() - FM.pendingGather.t < 4 then g = FM.pendingGather.type end
   FM.pendingGather = nil
+  local pick = FM.pendingPick
+  FM.pendingPick = nil
+  if not g and pick and GetTime() - pick.t < 4 then return FM:RecordPickpocket(pick.mob) end
   if not g then return FM:RecordCorpseLoot() end
 
   local data = FM.char.gathering[g]
@@ -790,6 +803,30 @@ function H.LOOT_OPENED()
   if data.nodes % 100 == 0 then
     FM:Log("gather", ("%d %s nodes gathered!"):format(data.nodes, g))
   end
+end
+
+-- Pickpocket loot: coin and items per mob type. Not marked as looted, so the
+-- corpse still counts when you loot it after the kill.
+function FM:RecordPickpocket(mob)
+  local P = self.char.loot.pick
+  local e = P[mob] or { tries = 0, picks = 0 }
+  P[mob] = e
+  e.picks = e.picks + 1
+  e.items = e.items or {}
+  self.lootMob = { mob = mob, t = GetTime(), pick = true } -- coin goes to e.copper
+  local info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  for slot = 1, GetNumLootItems() do
+    local _, name, qty, _, quality = GetLootSlotInfo(slot)
+    name, qty, quality = safe(name), safe(qty), safe(quality)
+    if name and (qty or 0) > 0 then
+      local link = GetLootSlotLink and safe(GetLootSlotLink(slot))
+      local okI, _, _, _, _, _, _, _, _, _, _, sell = pcall(info, link or name)
+      sell = okI and tonumber(safe(sell)) or nil
+      if sell and sell > 0 then e.vendor = (e.vendor or 0) + sell * qty end
+      e.items[name] = (e.items[name] or 0) + qty
+    end
+  end
+  if self.OnUpdateUI then self:OnUpdateUI() end
 end
 
 function FM:RecordCorpseLoot()

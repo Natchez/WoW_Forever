@@ -273,6 +273,7 @@ CHEST_PREFIX = "Chests: "
 def farm_rows(loot):
     """Per-mob farming stats (ForeverMetrics 0.17.19): mobs with tracked kills, and chests."""
     out = []
+    picks = {k: as_dict(v) for k, v in as_dict(loot.get("pick")).items()}
     for name, e in as_dict(loot.get("mobs")).items():
         e = as_dict(e)
         chest = str(name).startswith(CHEST_PREFIX)
@@ -281,8 +282,22 @@ def farm_rows(loot):
         out.append({"name": name[len(CHEST_PREFIX):] if chest else name, "chest": chest,
                     **{k: e.get(k, 0) for k in ("tk", "secs", "copper", "vendor", "items", "looted", "opened",
                                                  "kills", "greens", "blues", "purples")},
-                    "cloth": {k: v for k, v in as_dict(e.get("cloth")).items() if v}})
+                    "cloth": {k: v for k, v in as_dict(e.get("cloth")).items() if v},
+                    "picked": 0 if chest else picks.get(name, {}).get("copper", 0) + picks.get(name, {}).get("vendor", 0)})
     out.sort(key=lambda r: -(r["opened"] if r["chest"] else r["tk"]))
+    return out
+
+
+def pick_rows(loot):
+    """Pickpocketing per mob (ForeverMetrics 0.17.20)."""
+    out = []
+    for name, e in as_dict(loot.get("pick")).items():
+        e = as_dict(e)
+        if not e.get("tries") and not e.get("picks"):
+            continue
+        out.append({"name": name, **{k: e.get(k, 0) for k in ("tries", "picks", "copper", "vendor")},
+                    "items": top(e.get("items"), 4)})
+    out.sort(key=lambda r: -(r["copper"] + r["vendor"]))
     return out
 
 
@@ -324,7 +339,8 @@ def build_char(key, c, trainers=None):
                                    "c": as_dict(v).get("c", 0)} for v in as_dict(loot.get("items")).values()),
                                  key=lambda x: (-(x["c"] or 0), x["name"] or "")),
                  "longestDry": loot.get("longestDry", 0),
-                 "farm": farm_rows(loot)},
+                 "farm": farm_rows(loot),
+                 "pick": pick_rows(loot)},
         **profs_and_bags(c, trainers or {}),
     }
 

@@ -196,6 +196,8 @@ def top(d, n):
 
 PROFESSIONS = {"Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Herbalism", "Leatherworking", "Mining",
                "Skinning", "Tailoring", "Cooking", "First Aid", "Fishing", "Jewelcrafting", "Inscription"}
+PRIMARY = {"Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Herbalism", "Leatherworking", "Mining",
+           "Skinning", "Tailoring", "Jewelcrafting", "Inscription"}
 REAGENT_CLASSES = {5, 7}  # Reagent, Tradeskill
 
 
@@ -261,8 +263,13 @@ def build_profs(c, trainers, inv):
         missing.sort(key=lambda x: (x["skill"], x["n"] or ""))
         upcoming.sort(key=lambda x: (x["skill"], x["n"] or ""))
         out.append({"name": name, "rank": rank, "max": P.get("max"), "scanned": P.get("scanned"),
-                    "recipes": recipes, "missing": missing, "upcoming": upcoming[:30],
+                    "recipes": recipes, "missing": missing, "upcoming": upcoming,
                     "trainerKnown": bool(T)})
+    # A dropped profession stays in the saved data. Only two primaries can be known,
+    # so keep the two scanned most recently.
+    prim = sorted((p for p in out if p["name"] in PRIMARY), key=lambda p: -(p["scanned"] or 0))
+    dropped = {p["name"] for p in prim[2:]}
+    out = [p for p in out if p["name"] not in dropped]
     out.sort(key=lambda p: -(p["rank"] or 0))
     return out, reagent_ids
 
@@ -471,6 +478,80 @@ def merge_blank_realm(chars):
     return chars
 
 
+DATA_LUA = ROOT / "addons" / "ForeverProfessions" / "Data.lua"
+RECIPE_CACHE = ROOT / "dist" / "recipe-cache.json"
+BOOK_ORDER = ["Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Leatherworking", "Tailoring",
+              "Jewelcrafting", "Inscription", "Cooking", "First Aid", "Mining", "Herbalism", "Skinning", "Fishing"]
+
+
+def recipe_table():
+    """ForeverProfessions' recipe table: spell -> (name, prof, skill, item, [(item id, count)])."""
+    out = {}
+    if not DATA_LUA.exists():
+        return out
+    row = re.compile(r'\[(\d+)\] = \{ "((?:[^"\\]|\\.)*)", "([^"]*)", (\d+), (\d+), \{ ([\d, ]*) \} \}')
+    for m in row.finditer(DATA_LUA.read_text(encoding="utf-8")):
+        nums = [int(x) for x in m.group(6).replace(" ", "").split(",") if x]
+        out[int(m.group(1))] = (m.group(2).replace('\\"', '"'), m.group(3), int(m.group(4)), int(m.group(5)),
+                                list(zip(nums[0::2], nums[1::2])))
+    return out
+
+
+def build_book(chars):
+    """Every profession across all characters: one recipe list, with each character's state per recipe.
+    State: ["k", can make now] knows it; ["l", skill, cost] can learn now; ["u", skill, cost] later."""
+    table = recipe_table()
+    names = {}
+    if RECIPE_CACHE.exists():
+        for e in json.loads(RECIPE_CACHE.read_text(encoding="utf-8")).values():
+            for k, v in as_dict(e.get("names")).items():
+                names[int(k)] = v
+    for c in chars:
+        for e in c.get("reagents") or []:
+            if e.get("id") and e.get("n"):
+                names[e["id"]] = e["n"]
+        for P in c["profs"]:
+            for r in P["recipes"]:
+                for g in r["reagents"]:
+                    if g.get("id") and g.get("n"):
+                        names[g["id"]] = g["n"]
+    by_spell = {}
+    book = {}
+    for c in chars:
+        for P in c["profs"]:
+            B = book.setdefault(P["name"], {"name": P["name"], "who": [], "recipes": {}})
+            B["who"].append({"key": c["key"], "rank": P["rank"], "max": P["max"]})
+
+            def entry(r):
+                key = r.get("spell") or r.get("n")
+                e = B["recipes"].get(key)
+                if not e:
+                    t = table.get(r.get("spell")) if r.get("spell") else None
+                    e = B["recipes"][key] = {"n": r.get("n") or (t and t[0]), "spell": r.get("spell"),
+                                             "skill": (t and t[2]) or r.get("skill") or 0, "rg": None, "s": {}}
+                    if t and t[4]:
+                        e["rg"] = [{"id": i, "n": names.get(i), "c": n} for i, n in t[4]]
+                return e
+            for r in P["recipes"]:
+                e = entry(r)
+                if r["reagents"]:
+                    e["rg"] = [{"id": g.get("id"), "n": g.get("n") or names.get(g.get("id")), "c": g["c"]}
+                               for g in r["reagents"]]
+                e["s"][c["key"]] = ["k", r["canMake"] or 0]
+            for kind, lst in (("l", P["missing"]), ("u", P["upcoming"])):
+                for r in lst:
+                    e = entry(r)
+                    e["skill"] = e["skill"] or r.get("skill") or 0
+                    e["s"].setdefault(c["key"], [kind, r.get("skill") or 0, r.get("cost") or 0])
+    out = []
+    for name in sorted(book, key=lambda n: (BOOK_ORDER.index(n) if n in BOOK_ORDER else 99, n)):
+        B = book[name]
+        rs = sorted(B["recipes"].values(), key=lambda e: (e["skill"] or 0, e["n"] or ""))
+        B["who"].sort(key=lambda w: -(w["rank"] or 0))
+        out.append({"name": name, "who": B["who"], "recipes": rs})
+    return out
+
+
 def main(args):
     if not args:
         sys.exit(__doc__)
@@ -502,6 +583,7 @@ def main(args):
         "chars": sorted(chars.values(), key=lambda c: (owners.index(c["owner"]), -(c["level"] or 0), c["name"] or "")),
         "duo": duo,
     }
+    data["book"] = build_book(data["chars"])
     OUT.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     print(f"{OUT.relative_to(ROOT)}: {len(chars)} characters ({', '.join(owners)}), {len(duo)} duo view(s)")
 

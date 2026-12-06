@@ -230,6 +230,52 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .prof .rk { grid-column: 2; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; font: 12px/1 var(--mono); color: var(--muted); }
 .prof .rk .tr { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; }
 .prof .rk .fl { display: block; height: 100%; background: var(--bar); }
+/* recipe book */
+.book { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
+.ptabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--rule); }
+.ptab { background: transparent; color: var(--muted); border-radius: 0; box-shadow: none; border-bottom: 2px solid transparent;
+  padding: 9px 12px; white-space: nowrap; font: 600 14px/1 var(--body); display: flex; gap: 7px; align-items: center; }
+.ptab:hover { filter: none; color: var(--ink); }
+.ptab .ico { width: 18px; height: 18px; }
+.ptab small { font: 500 11px/1 var(--mono); color: var(--faint); }
+.ptab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--gold); }
+.crafters { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.crafters .w { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.crafters .tr { width: 72px; height: 5px; background: var(--track); border-radius: 3px; overflow: hidden; display: block; }
+.crafters .fl { display: block; height: 100%; background: var(--bar); }
+.crafters .rk { font: 500 12px/1 var(--mono); color: var(--muted); }
+.btool { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); border-radius: 999px; padding: 6px 12px; font: 500 13px/1 var(--body); }
+.chip:hover { filter: none; background: var(--track); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.bsearch { flex: 1 1 200px; min-width: 0; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; font: inherit; }
+.blist { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; }
+.blist .bg { font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); padding: 16px 14px 8px; }
+.blist .br { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 16px; padding: 9px 14px; border-top: 1px solid var(--rule); align-items: center; }
+.blist .bg + .br { border-top: 0; }
+.blist .rn { font-weight: 600; min-width: 0; }
+.blist .rn small { font: 500 11.5px/1 var(--mono); color: var(--faint); margin-left: 6px; }
+.blist .rm { font-size: 12.5px; color: var(--muted); min-width: 0; }
+.blist .rm b { font-weight: 600; color: var(--ink); }
+.slots { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 8px; align-items: center; }
+.cd { --c: #999; width: 14px; height: 14px; border-radius: 50%; flex: none; display: inline-block; position: relative; }
+.cd.k { background: var(--c); box-shadow: 0 0 0 1px rgba(0,0,0,.28); }
+.cd.l { border: 2.5px solid var(--c); }
+.cd.u { border: 1.5px dashed var(--faint); }
+.cd.x { visibility: hidden; }
+.cd i { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); font: 700 10.5px/1 var(--mono); color: var(--ok); font-style: normal; }
+.slots .cd i { top: auto; bottom: -13px; }
+.blist .br:has(.cd i) { padding-bottom: 14px; }
+.blegend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.blegend > span { display: inline-flex; gap: 6px; align-items: center; }
+.plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.plist button { width: 100%; background: transparent; color: var(--ink); box-shadow: none; border-radius: 8px; padding: 8px 6px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) 140px auto; gap: 10px; align-items: center; text-align: left; font: 600 14px/1.2 var(--body); }
+.plist button:hover { filter: none; background: var(--track); }
+.plist .tr { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; display: block; }
+.plist .fl { display: block; height: 100%; background: var(--bar); }
+.plist .rk { font: 500 12px/1 var(--mono); color: var(--muted); }
+@media (max-width: 520px) { .plist button { grid-template-columns: auto minmax(0, 1fr) auto; } .plist .tr { display: none; } }
 .pcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 18px; }
 .pcol h4 { margin: 0 0 8px; font: 600 12.5px/1.2 var(--body); color: var(--muted); }
 .recipes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow-y: auto; font-size: 13px; }
@@ -423,7 +469,8 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       .forEach(function (x) { box.appendChild(el("div", { "class": "tile" }, [el("b", { text: x[0] }), el("span", { text: x[1] })])); });
   }
 
-  var view = store("fm-view") || "char";   // "char" or "duo"
+  var view = store("fm-view") || "char";   // "char", "book" or "duo"
+  var book = { p: store("fm-book") || "", f: "all", q: "" };
   var TABS = [["overview", "Overview"], ["profs", "Professions"], ["loot", "Loot"], ["farm", "Farming"], ["gather", "Gathering"]];
   var tab = store("fm-tab") || "overview";
   if (!TABS.some(function (t) { return t[0] === tab; })) tab = "overview";
@@ -458,6 +505,16 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       });
       (groups[c.owner] || groups[owners[0]]).appendChild(b);
     });
+    if (DATA.book && DATA.book.length) {
+      var bk = el("button", { "class": "pick duopick", type: "button", "aria-pressed": String(view === "book"), title: "Recipe book: every profession" }, [
+        el("span", { "class": "ic" }, [el("span", { "class": "dot", style: "background:var(--gold)" })]),
+        el("span", { "class": "nm", text: "Recipe book" }),
+        el("span", { "class": "lv", text: "" }),
+        el("span", { "class": "sub", text: "Every profession" })
+      ]);
+      bk.addEventListener("click", function () { openBook(); });
+      box.appendChild(bk);
+    }
     if (DATA.duo && DATA.duo.length) {
       var d = el("button", { "class": "pick duopick", type: "button", "aria-pressed": String(view === "duo"), title: "Duo: head to head" }, [
         el("span", { "class": "ic" }, [el("span", { "class": "dot", style: "background:linear-gradient(90deg,var(--you) 50%,var(--her) 50%)" })]),
@@ -472,6 +529,14 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       });
       box.appendChild(d);
     }
+  }
+
+  function openBook(prof) {
+    view = "book"; store("fm-view", view);
+    if (prof) { book.p = prof; store("fm-book", prof); }
+    if (window.matchMedia("(max-width: 720px)").matches) setFold(true);
+    renderRoster(); renderDetail();
+    window.scrollTo(0, 0);
   }
 
   // collapsible sidebar: remembered per viewer; on phones it starts folded
@@ -497,6 +562,11 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       box.appendChild(el("div", null, [el("h2", { text: "Duo" }), el("div", { "class": "meta", text: "Both players side by side" })]));
       return;
     }
+    if (view === "book") {
+      box.appendChild(el("div", null, [el("h2", { text: "Recipe book" }),
+        el("div", { "class": "meta", text: "Every profession on all " + DATA.chars.length + " characters, and who can make what" })]));
+      return;
+    }
     if (!c.name) return;
     var crestIco = ico("class:" + c["class"], "lg");
     box.appendChild(el("div", { "class": "crest", style: "background:" + (CLASS_COLOR[c["class"]] || "var(--track)") },
@@ -511,7 +581,7 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function renderTabs() {
     var box = document.getElementById("tabs");
     box.textContent = "";
-    box.hidden = view === "duo";
+    box.hidden = view !== "char";
     TABS.forEach(function (t) {
       var b = el("button", { "class": "tab", type: "button", role: "tab", "aria-selected": String(t[0] === tab) }, [t[1]]);
       b.addEventListener("click", function () { tab = t[0]; store("fm-tab", tab); renderDetail(); });
@@ -525,10 +595,12 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var duoBox = document.getElementById("duo");
     box.textContent = "";
     if (view === "duo" && !(DATA.duo && DATA.duo.length)) view = "char";
+    if (view === "book" && !(DATA.book && DATA.book.length)) view = "char";
     renderSheetHead(c || {});
     renderTabs();
     box.hidden = view === "duo";
     duoBox.hidden = view !== "duo";
+    if (view === "book") { renderBook(box); return; }
     if (view === "duo" || !c) return;
 
     if (tab === "profs") { renderProfessions(box, c); return; }
@@ -732,52 +804,18 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   }
   function renderProfessions(box, c) {
     var profs = c.profs || [];
-    var body;
-    if (!profs.length) {
-      body = [empty("No professions yet.")];
-    } else {
-      body = [el("div", { "class": "profs" }, profs.map(function (P) {
-        var max = P.max || 300;
-        var head = el("div", { "class": "ph" }, [
-          ico("prof:" + P.name, "lg") || el("span"),
-          el("b", { text: P.name }),
-          el("div", { "class": "rk" }, [el("span", { "class": "tr" }, [el("span", { "class": "fl", style: "width:" + Math.min(100, 100 * P.rank / max) + "%" })]),
-            el("span", { text: P.rank + " / " + max })])
-        ]);
-        var gathering = ["Mining", "Herbalism", "Skinning", "Fishing"].indexOf(P.name) >= 0;
-        if (!P.recipes.length && !P.trainerKnown) {
-          return el("div", { "class": "prof" }, [head, empty(gathering && P.name !== "Mining"
-            ? "A gathering skill: see Gathering below for what you've collected."
-            : "To fill this in: open your " + P.name + " window in game (ForeverMetrics 0.16 or newer), and visit a " + P.name + " trainer once.")]);
-        }
-        var cols = [];
-        if (P.recipes.length) {
-          var make = P.recipes.filter(function (r) { return r.canMake > 0; });
-          cols.push(col("Can craft now (" + make.length + ")",
-            make.map(function (r) { return recipeRow(r, "×" + n(r.canMake)); }),
-            c.bagsSeen ? "Nothing — you're missing reagents for every recipe." : "Shows up once the addon has seen your bags."));
-          cols.push(col("Known recipes (" + P.recipes.length + ")", P.recipes.map(function (r) { return recipeRow(r, ""); }), ""));
-        } else {
-          cols.push(col("Known recipes", [], "Open your " + P.name + " window once in game (ForeverMetrics 0.16 or newer) to list your recipes and what you can craft."));
-        }
-        if (P.trainerKnown && P.recipes.length) {
-          cols.push(col("Learn now (" + P.missing.length + ")", P.missing.map(function (r) {
-            r.tip = r.n + (r.r ? " (" + r.r + ")" : "") + "\nNeeds " + P.name + " " + r.skill + (r.lv ? ", level " + r.lv : "") + "\nCosts " + gold(r.cost);
-            return recipeRow(r, gold(r.cost));
-          }), "You know everything your trainer teaches at this skill."));
-        }
-        if (P.trainerKnown) {
-          cols.push(col("Coming up", P.upcoming.map(function (r) {
-            r.tip = r.n + (r.r ? " (" + r.r + ")" : "") + "\nUnlocks at " + P.name + " " + r.skill + (r.lv ? ", level " + r.lv : "") + "\nCosts " + gold(r.cost);
-            return recipeRow(r, "at " + r.skill, true);
-          }), "Nothing more at this trainer."));
-        } else if (!gathering) {
-          cols.push(col("Missing and coming up", [], "Visit a " + P.name + " trainer once to list recipes you can learn now and the ones coming up."));
-        }
-        return el("div", { "class": "prof" }, [head, el("div", { "class": "pcols" }, cols)]);
-      }))];
-    }
-    box.appendChild(panel("Professions", true, body));
+    var inBook = {}; (DATA.book || []).forEach(function (B) { inBook[B.name] = true; });
+    box.appendChild(panel("Professions", true, [profs.length ? el("ul", { "class": "plist" }, profs.map(function (P) {
+      var max = P.max || 300;
+      var b = el("button", { type: "button", title: inBook[P.name] ? "Open " + P.name + " in the recipe book" : P.name }, [
+        ico("prof:" + P.name) || el("span", { "class": "ico" }),
+        el("span", { text: P.name }),
+        el("span", { "class": "tr" }, [el("span", { "class": "fl", style: "width:" + Math.min(100, 100 * P.rank / max) + "%" })]),
+        el("span", { "class": "rk", text: P.rank + " / " + max })
+      ]);
+      if (inBook[P.name]) b.addEventListener("click", function () { openBook(P.name); });
+      return el("li", null, [b]);
+    })) : empty("No professions yet."), profs.length ? el("p", { "class": "muted", style: "margin:10px 0 0;font-size:13px", text: "Pick one to open it in the recipe book." }) : null]));
 
     // reagents on the character
     var reag = c.reagents || [];
@@ -790,6 +828,107 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       ]);
     })) : empty(c.bagsSeen ? "No crafting materials in your bags." :
       "Shows up once ForeverMetrics 0.16 or newer has seen your bags. Open your bank once to include it.")]));
+  }
+
+  // ---------- recipe book: every profession, every character ----------
+  function bookState(r) {
+    var any = function (f) { return Object.keys(r.s).some(function (k) { return f(r.s[k]); }); };
+    if (any(function (x) { return x[0] === "k" && x[1] > 0; })) return "now";
+    if (any(function (x) { return x[0] === "k"; })) return "known";
+    if (any(function (x) { return x[0] === "l"; })) return "learn";
+    return "up";
+  }
+  var BOOK_GROUPS = [["now", "Can craft now"], ["known", "Known"], ["learn", "Learn at the trainer"], ["up", "Coming up"]];
+  function charOf(key) { return DATA.chars.filter(function (c) { return c.key === key; })[0] || { name: key.split("-")[0] }; }
+  function cdot(key, st) {
+    var c = charOf(key), col = CLASS_COLOR[c["class"]] || "var(--faint)";
+    if (!st) return el("span", { "class": "cd x", "aria-hidden": "true" });
+    var t = c.name + (st[0] === "k" ? (st[1] > 0 ? ": can make " + n(st[1]) + " now" : ": knows it")
+      : st[0] === "l" ? ": can learn it now for " + gold(st[2]) : ": learns it at skill " + st[1]);
+    return el("span", { "class": "cd " + st[0], style: "--c:" + col, "data-tip": t, "aria-label": t, role: "img" },
+      [st[0] === "k" && st[1] > 0 ? el("i", { text: st[1] > 99 ? "99+" : String(st[1]) }) : null]);
+  }
+  function renderBook(box) {
+    var B = DATA.book.filter(function (x) { return x.name === book.p; })[0] || DATA.book[0];
+    book.p = B.name;
+    var wrap = el("div", { "class": "book" });
+
+    var tabs = el("div", { "class": "ptabs", role: "tablist", "aria-label": "Professions" });
+    DATA.book.forEach(function (P) {
+      var b = el("button", { "class": "ptab", type: "button", role: "tab", "aria-selected": String(P === B) },
+        [ico("prof:" + P.name), P.name, el("small", { text: P.who.length })]);
+      b.addEventListener("click", function () { book.p = P.name; store("fm-book", P.name); renderDetail(); });
+      tabs.appendChild(b);
+    });
+    wrap.appendChild(tabs);
+
+    var keys = B.who.map(function (w) { return w.key; });
+    wrap.appendChild(el("div", { "class": "crafters" }, B.who.map(function (w) {
+      var c = charOf(w.key), max = w.max || 300;
+      return el("span", { "class": "w" }, [cdot(w.key, ["k", 0]), el("span", { text: c.name }),
+        el("span", { "class": "tr" }, [el("span", { "class": "fl", style: "width:" + Math.min(100, 100 * w.rank / max) + "%" })]),
+        el("span", { "class": "rk", text: w.rank + " / " + max })]);
+    })));
+
+    var lg = el("div", { "class": "blegend" });
+    var sample = keys[0];
+    [[["k", 0], "knows it"], [["k", 4], "can make 4 now"], [["l", 0, 0], "can learn now"], [["u", 0, 0], "learns it later"]].forEach(function (x) {
+      var d = cdot(sample, x[0]); d.removeAttribute("data-tip");
+      lg.appendChild(el("span", null, [d, x[1]]));
+    });
+    lg.appendChild(el("span", { text: "Dots line up with the crafters above, in that order." }));
+    wrap.appendChild(lg);
+
+    var tool = el("div", { "class": "btool" });
+    [["all", "Everything"], ["now", "Can craft now"], ["learn", "Learnable"], ["up", "Coming up"]].forEach(function (f) {
+      var b = el("button", { "class": "chip", type: "button", "aria-pressed": String(book.f === f[0]), text: f[1] });
+      b.addEventListener("click", function () { book.f = f[0]; renderDetail(); });
+      tool.appendChild(b);
+    });
+    var q = el("input", { "class": "bsearch", type: "search", id: "book-search", placeholder: "Find a recipe or material", "aria-label": "Find a recipe or material" });
+    q.value = book.q;
+    tool.appendChild(q);
+    wrap.appendChild(tool);
+
+    var listBox = el("div");
+    wrap.appendChild(listBox);
+    function matsText(r) {
+      return (r.rg || []).map(function (g) { return (g.n || "Item " + g.id) + " ×" + g.c; }).join(" · ");
+    }
+    function fill() {
+      listBox.textContent = "";
+      var needle = book.q.trim().toLowerCase();
+      var rs = B.recipes.filter(function (r) {
+        var st = bookState(r);
+        if (book.f === "now" && st !== "now") return false;
+        if (book.f === "learn" && st !== "learn") return false;
+        if (book.f === "up" && st !== "up") return false;
+        return !needle || (r.n || "").toLowerCase().indexOf(needle) >= 0 || matsText(r).toLowerCase().indexOf(needle) >= 0;
+      });
+      if (!rs.length) { listBox.appendChild(empty("Nothing matches.")); return; }
+      var ul = el("ul", { "class": "blist" });
+      BOOK_GROUPS.forEach(function (g) {
+        var sub = rs.filter(function (r) { return bookState(r) === g[0]; });
+        if (!sub.length) return;
+        ul.appendChild(el("li", { "class": "bg", text: g[1] + " (" + sub.length + ")" }));
+        sub.forEach(function (r) {
+          var learn = null;
+          keys.forEach(function (k) { var st = r.s[k]; if (st && st[0] !== "k" && !learn) learn = st; });
+          var mats = matsText(r);
+          var meta = mats || (learn ? "Trainer" : "");
+          if (learn && bookState(r) !== "now" && bookState(r) !== "known") meta += (meta ? " · " : "") + gold(learn[2]);
+          ul.appendChild(el("li", { "class": "br" }, [
+            el("span", { "class": "rn" }, [r.n || "?", r.skill ? el("small", { text: r.skill }) : null]),
+            el("span", { "class": "slots" }, keys.map(function (k) { return cdot(k, r.s[k]); })),
+            el("span", { "class": "rm", text: meta })
+          ]));
+        });
+      });
+      listBox.appendChild(ul);
+    }
+    q.addEventListener("input", function () { book.q = q.value; fill(); });
+    fill();
+    box.appendChild(wrap);
   }
 
   function renderDuo() {

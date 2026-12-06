@@ -1,6 +1,11 @@
-# Forever Metrics (v0.17.24)
+# Forever Metrics (v0.17.25)
 
 A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity feed and stats for every character, and you can swap between characters or view totals for your whole account.
+
+## What changed in 0.17.25 (talent planner moves to the stats page)
+- **The in-game talent planner is gone.** It never managed to read Forever's talent trees. It now lives on the stats page instead: open a character and pick the **Talents** tab. That planner uses Forever's own reworked trees from Wowhead's Forever talent calculator.
+- The **Plan** and **Plan lv 60** buttons beside Blizzard's talent window are gone too, so the addon no longer adds anything to that window. `/fm talents` now points you to the stats page. `/fm talents test` still prints what the game's talent functions return.
+- Your spent talents are still saved (from v0.17.24), and the page's **Start from my talents** button loads them into a plan.
 
 ## What changed in 0.17.24 (gear for the stats page)
 - **Your gear is saved for the stats page.** Each character's equipped items (name, quality, item level, enchant, icon) are saved when you log in and whenever you change gear, so the download page can show a **Gear** tab on each character, like an armory.
@@ -75,7 +80,7 @@ Old settings from removed features stay in your saved file, unused.
   - **Chat**
   - **Quality of Life**
 
-The window title shows the installed version, like "Forever Metrics v0.17.24", and so does the "loaded" line in chat at login.
+The window title shows the installed version, like "Forever Metrics v0.17.25", and so does the "loaded" line in chat at login.
 
 `<` and `>` at the top right switch characters (including "All Characters") on pages that show one character's data. `/fm settings` opens straight to the Options pages.
 
@@ -167,12 +172,8 @@ A small list of threat on your target, shown in combat with a hostile target and
 - **Options > Threat Meter:** on/off, everyone or just you, the warning and its %, sound, hide when solo with no pet, and size.
 - **Moving it:** Edit Mode (it shows sample rows), or `/fm threat move` to unlock and lock it.
 
-## Talent planner (new in v0.17.5)
-Try talent builds without spending a point. Open it with the **Plan** and **Plan lv 60** buttons beside Blizzard's talent window, or `/fm talents` (your level's points) and `/fm talents 60` (a full 51-point build).
-- Your class's three trees with the real talents. Left-click adds a point, right-click takes one back, following the game's rules: 5 points in a tree per tier before the next, and talents that need another maxed first. Talents you can't take yet are greyed; hover one to see why.
-- The header shows points used of your budget and the split per tree (like 31 / 0 / 20). **Start from my talents** copies your real build in, **Clear** empties it, and the level button switches between your level and a level 60 build.
-- Plans are saved per character. Your real talents are never changed.
-- `/fm talents test` (v0.17.6) prints what this client's talent functions return, for when the planner can't read the trees.
+## Talent planner (moved to the stats page in v0.17.25)
+The talent planner is on the stats page now: open a character and pick the **Talents** tab. The in-game planner (v0.17.5 to v0.17.24) couldn't read Forever's talent trees. `/fm talents test` still prints what this client's talent functions return.
 
 ## Shops on the minimap (new in v0.17.4)
 Options > Minimap switches on Blizzard's town tracking, so shop icons show on the minimap: Repair, Food & Drink, Innkeeper, Flight Master, Mailbox, Banker, Auctioneer and the trainers are on by default; Stable Master, Ammunition, Poisons, Reagents and Item Upgrade are there to tick. Types this game doesn't have are hidden.

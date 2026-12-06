@@ -281,6 +281,42 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .plist .fl { display: block; height: 100%; background: var(--bar); }
 .plist .rk { font: 500 12px/1 var(--mono); color: var(--muted); }
 @media (max-width: 520px) { .plist button { grid-template-columns: auto minmax(0, 1fr) auto; } .plist .tr { display: none; } }
+/* talent planner */
+.tp { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
+.tphead { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; }
+.tpsum b { font: 700 26px/1 var(--display); }
+.tpsum span { font: 500 13px/1.3 var(--mono); color: var(--muted); margin-left: 8px; }
+.tpctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.trees { display: grid; grid-template-columns: repeat(3, minmax(232px, 1fr)); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.tree { scroll-snap-align: start; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; min-width: 0; }
+.tree h4 { margin: 0 0 10px; display: flex; justify-content: space-between; font: 600 15px/1.2 var(--display); }
+.tree h4 span { font: 600 13px/1 var(--mono); color: var(--gold); }
+.tgrid { position: relative; display: grid; grid-template-columns: repeat(4, 44px); grid-auto-rows: 44px; gap: 10px 12px; justify-content: center; }
+.tn { position: relative; width: 44px; height: 44px; padding: 0; border-radius: 8px; background: var(--track); box-shadow: 0 0 0 1px var(--rule); cursor: pointer; z-index: 1; }
+.tn img, .tn .ph { width: 100%; height: 100%; border-radius: 8px; display: block; }
+.tn.locked img { filter: grayscale(1) brightness(.75); opacity: .55; }
+.tn.open { box-shadow: 0 0 0 2px var(--ok); }
+.tn.some { box-shadow: 0 0 0 2px var(--ok); }
+.tn.max { box-shadow: 0 0 0 2px var(--gold); }
+.tn.sel { outline: 3px solid var(--ink); outline-offset: 2px; }
+.tn:hover { filter: none; }
+.tn b { position: absolute; right: -7px; bottom: -7px; min-width: 22px; padding: 2px 4px; border-radius: 6px; background: var(--panel); box-shadow: 0 0 0 1px var(--rule);
+  font: 700 10.5px/1 var(--mono); color: var(--muted); }
+.tn.some b, .tn.open b { color: var(--ok); }
+.tn.max b { color: var(--gold); }
+.tlink { position: absolute; background: var(--rule); z-index: 0; border-radius: 2px; }
+.tlink.on { background: var(--gold); }
+.tdetail { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 14px; align-items: start; }
+.tdetail .ic img { width: 44px; height: 44px; border-radius: 8px; display: block; }
+.tdetail h5 { margin: 0; font: 600 16px/1.2 var(--body); }
+.tdetail .rk { font: 500 12.5px/1.2 var(--mono); color: var(--muted); margin-top: 3px; }
+.tdetail p { margin: 6px 0 0; font-size: 14px; }
+.tdetail p small { display: block; font: 600 11.5px/1.3 var(--mono); letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
+.tdetail .why { color: var(--err); font-size: 13px; }
+.tdetail .pm { display: flex; gap: 6px; }
+.tdetail .pm button { width: 38px; height: 38px; padding: 0; font: 700 18px/1 var(--mono); }
+.tnote { font-size: 12.5px; color: var(--muted); margin: 0; }
+@media (max-width: 760px) { .trees { grid-template-columns: repeat(3, minmax(250px, 86%)); } .tdetail { grid-template-columns: auto minmax(0, 1fr); } .tdetail .pm { grid-column: 1 / -1; } }
 .pcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 18px; }
 .pcol h4 { margin: 0 0 8px; font: 600 12.5px/1.2 var(--body); color: var(--muted); }
 .recipes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow-y: auto; font-size: 13px; }
@@ -319,14 +355,6 @@ a.gslot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .paper .col.r .gslot .gn, .paper .col.r .gslot .gm { grid-column: 1; grid-row: auto; }
 .q0 { color: var(--q0); } .q1 { color: var(--q1); } .q2 { color: var(--q2); } .q3 { color: var(--q3); } .q4 { color: var(--q4); } .q5 { color: var(--q5); }
 .gnote { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
-.tal { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 18px; }
-.tal h4 { margin: 0 0 6px; font: 600 13px/1.2 var(--body); display: flex; justify-content: space-between; gap: 8px; }
-.tal h4 span { font: 600 12.5px/1 var(--mono); color: var(--gold); }
-.tal ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; }
-.tal li { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
-.tal li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.tal li span:last-child { font: 12px/1.5 var(--mono); color: var(--muted); white-space: nowrap; }
-.tal li.max span:last-child { color: var(--gold); }
 @media (max-width: 860px) and (min-width: 721px), (max-width: 600px) {
   .paper { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "mid mid" "l r" "w w"; }
   .paper .mid { grid-template-columns: auto auto; place-content: center; align-items: center; gap: 4px 14px; text-align: left; padding: 10px 12px; }
@@ -523,7 +551,7 @@ a.gslot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 
   var view = store("fm-view") || "char";   // "char", "book" or "duo"
   var book = { p: store("fm-book") || "", f: "all", q: "" };
-  var TABS = [["overview", "Overview"], ["gear", "Gear"], ["profs", "Professions"], ["loot", "Loot"], ["farm", "Farming"], ["gather", "Gathering"]];
+  var TABS = [["overview", "Overview"], ["gear", "Gear"], ["talents", "Talents"], ["profs", "Professions"], ["loot", "Loot"], ["farm", "Farming"], ["gather", "Gathering"]];
   var tab = store("fm-tab") || "overview";
   if (!TABS.some(function (t) { return t[0] === tab; })) tab = "overview";
 
@@ -660,6 +688,7 @@ a.gslot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
     if (tab === "farm") { box.appendChild(renderFarm(c)); return; }
     if (tab === "gather") { renderGathering(box, c); return; }
     if (tab === "gear") { renderGear(box, c); return; }
+    if (tab === "talents") { renderTalents(box, c); return; }
 
     // overview
     var s = c.stats;
@@ -755,21 +784,163 @@ a.gslot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
         c.gearSeen ? el("p", { "class": "gnote", text: "Seen " + when(c.gearSeen) + "." }) : null
       ]));
     }
-    var T = c.talents;
-    if (T && T.trees && T.trees.length) {
-      var split = T.trees.map(function (t) { return t.spent || 0; }).join(" / ");
-      box.appendChild(panel("Talents · " + (T.spent || 0) + " points (" + split + ")", true, [
-        el("div", { "class": "tal" }, T.trees.map(function (t) {
-          return el("div", null, [
-            el("h4", null, [el("span", { style: "font:inherit;color:var(--ink)", text: t.name || "?" }), el("span", { text: String(t.spent || 0) })]),
-            t.talents && t.talents.length ? el("ul", null, t.talents.map(function (x) {
-              return el("li", { "class": x.rank >= x.max ? "max" : "" }, [el("span", { text: x.name || "?" }), el("span", { text: x.rank + "/" + x.max })]);
-            })) : empty("No points spent.")
-          ]);
-        })),
-        T.seen ? el("p", { "class": "gnote", text: "Seen " + when(T.seen) + (T.level ? " at level " + T.level : "") + "." }) : null
+  }
+
+  // ---------- talent planner (data: talents.json, from Wowhead's Forever talent calculator) ----------
+  var TALP = null;
+  function talentData() {
+    if (!TALP) TALP = fetch("talents.json").then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    return TALP;
+  }
+  function renderTalents(box, c) {
+    var holder = el("div", { "class": "tp" }, [empty("Loading talent trees…")]);
+    box.appendChild(holder);
+    talentData().then(function (D) {
+      if (sel !== c.key || tab !== "talents" || view !== "char") return;
+      holder.textContent = "";
+      buildPlanner(holder, c, D);
+    }).catch(function () {
+      holder.textContent = "";
+      holder.appendChild(empty("The talent trees haven't been published with this page yet."));
+    });
+  }
+  function buildPlanner(holder, c, D) {
+    var trees = (D.classes || {})[c["class"]];
+    if (!trees) { holder.appendChild(empty("No talent trees for this class.")); return; }
+    var lvlPts = Math.max(0, (c.level || 0) - 9);
+    var mode = store("fm-tal-mode-" + c.key) || "now";      // "now" = this level's points, "60" = 51
+    var plan;                                                // plan[tree][index] = rank
+    var picked = null;                                       // [tree, index]
+    function budget() { return mode === "60" ? 51 : lvlPts; }
+    function key() { return "fm-tal-" + c.key + "-" + mode; }
+    function blank() { return trees.map(function (T) { return T.talents.map(function () { return 0; }); }); }
+    function fromReal() {
+      var p = blank(), R = c.talents;
+      if (!R || !R.trees) return p;
+      R.trees.forEach(function (rt, ti) {
+        var T = trees[ti]; if (!T) return;
+        (rt.talents || []).forEach(function (x) {
+          var i = T.talents.findIndex(function (t) { return t.n === x.name; });
+          if (i >= 0) p[ti][i] = Math.min(x.rank || 0, T.talents[i].max);
+        });
+      });
+      return p;
+    }
+    function load() {
+      var saved = null;
+      try { saved = JSON.parse(store(key()) || "null"); } catch (e) { saved = null; }
+      plan = saved && saved.length === trees.length ? saved.map(function (r, ti) {
+        return trees[ti].talents.map(function (t, i) { return Math.min(+r[i] || 0, t.max); }); }) : fromReal();
+    }
+    function save() { store(key(), JSON.stringify(plan)); }
+    function treePts(ti) { return plan[ti].reduce(function (a, b) { return a + b; }, 0); }
+    function total() { return plan.reduce(function (a, r, ti) { return a + treePts(ti); }, 0); }
+    function below(ti, row) {   // points spent in rows above this one
+      var n = 0; trees[ti].talents.forEach(function (t, i) { if (t.row < row) n += plan[ti][i]; }); return n;
+    }
+    function preIndex(ti, t) {
+      if (!t.pre) return -1;
+      return trees[ti].talents.findIndex(function (x) { return x.row === t.pre[0] && x.col === t.pre[1]; });
+    }
+    function whyNot(ti, i) {    // reason a point can't be added, or ""
+      var t = trees[ti].talents[i];
+      if (plan[ti][i] >= t.max) return "Maxed.";
+      if (total() >= budget()) return "No points left" + (mode === "now" ? " at level " + (c.level || "?") + "." : ".");
+      if (below(ti, t.row) < t.need) return "Needs " + t.need + " points in " + trees[ti].name + " (" + below(ti, t.row) + " so far).";
+      var pi = preIndex(ti, t);
+      if (pi >= 0 && plan[ti][pi] < (t.pre[2] || trees[ti].talents[pi].max))
+        return "Needs " + (t.pre[2] || trees[ti].talents[pi].max) + " points in " + trees[ti].talents[pi].n + ".";
+      return "";
+    }
+    function canRemove(ti, i) {
+      if (plan[ti][i] <= 0) return false;
+      plan[ti][i]--;
+      var ok = trees[ti].talents.every(function (t, j) {
+        if (!plan[ti][j]) return true;
+        if (below(ti, t.row) < t.need) return false;
+        var pi = preIndex(ti, t);
+        return pi < 0 || plan[ti][pi] >= (t.pre[2] || trees[ti].talents[pi].max);
+      });
+      plan[ti][i]++;
+      return ok;
+    }
+    function add(ti, i) { if (!whyNot(ti, i)) { plan[ti][i]++; save(); draw(); } }
+    function sub(ti, i) { if (canRemove(ti, i)) { plan[ti][i]--; save(); draw(); } }
+
+    var head = el("div", { "class": "tphead" }), grid = el("div", { "class": "trees" }), detail = el("div");
+    holder.appendChild(head); holder.appendChild(grid); holder.appendChild(detail);
+    holder.appendChild(el("p", { "class": "tnote", text: "Click a talent to add a point, right-click to take one back, or pick one and use + and −. " +
+      "Plans are saved in this browser only. Trees and text from Wowhead's Forever talent calculator." }));
+
+    function chip(label, on, fn) {
+      var b = el("button", { "class": "chip", type: "button", "aria-pressed": String(on), text: label });
+      b.addEventListener("click", fn); return b;
+    }
+    function draw() {
+      head.textContent = "";
+      var used = total(), B = budget();
+      head.appendChild(el("div", { "class": "tpsum" }, [el("b", { text: used + " / " + B }),
+        el("span", { text: trees.map(function (T, ti) { return treePts(ti); }).join(" / ") + " · " + (B - used) + " left" })]));
+      var ctl = el("div", { "class": "tpctl" }, [
+        chip("Level " + (c.level || "?") + " (" + lvlPts + ")", mode === "now", function () { mode = "now"; store("fm-tal-mode-" + c.key, mode); load(); draw(); }),
+        chip("Level 60 (51)", mode === "60", function () { mode = "60"; store("fm-tal-mode-" + c.key, mode); load(); draw(); })
+      ]);
+      if (c.talents && c.talents.trees) ctl.appendChild(chip("Start from my talents", false, function () { plan = fromReal(); save(); draw(); }));
+      ctl.appendChild(chip("Reset", false, function () { plan = blank(); save(); picked = null; draw(); }));
+      head.appendChild(ctl);
+
+      grid.textContent = "";
+      trees.forEach(function (T, ti) {
+        var g = el("div", { "class": "tgrid" });
+        var rows = 1 + Math.max.apply(null, T.talents.map(function (t) { return t.row; }));
+        g.style.gridTemplateRows = "repeat(" + rows + ", 44px)";
+        T.talents.forEach(function (t, i) {
+          var pi = preIndex(ti, t);
+          if (pi >= 0) {   // connector from the required talent
+            var p = T.talents[pi], on = plan[ti][pi] >= (t.pre[2] || p.max);
+            var x1 = p.col * 56 + 22, y1 = p.row * 54 + 22, x2 = t.col * 56 + 22, y2 = t.row * 54 + 22;
+            var ln = el("span", { "class": "tlink" + (on ? " on" : "") });
+            if (x1 === x2) { ln.style.left = (x1 - 2) + "px"; ln.style.top = Math.min(y1, y2) + "px"; ln.style.width = "4px"; ln.style.height = Math.abs(y2 - y1) + "px"; }
+            else if (y1 === y2) { ln.style.top = (y1 - 2) + "px"; ln.style.left = Math.min(x1, x2) + "px"; ln.style.height = "4px"; ln.style.width = Math.abs(x2 - x1) + "px"; }
+            else { ln = null; }
+            if (ln) { ln.style.position = "absolute"; ln.style.marginLeft = "calc((100% - 212px) / 2)"; g.appendChild(ln); }
+          }
+          var r = plan[ti][i], why = whyNot(ti, i);
+          var ppi = preIndex(ti, t);
+          var reachable = below(ti, t.row) >= t.need && (ppi < 0 || plan[ti][ppi] >= (t.pre[2] || T.talents[ppi].max));
+          var state = r >= t.max ? "max" : r > 0 ? "some" : !reachable ? "locked" : !why ? "open" : "";
+          var isSel = picked && picked[0] === ti && picked[1] === i;
+          var b = el("button", { "class": "tn " + state + (isSel ? " sel" : ""), type: "button",
+            "aria-label": t.n + ", " + r + " of " + t.max, "data-tip": t.n + " " + r + "/" + t.max + (t.ranks[Math.max(0, r - 1)] ? "\n" + t.ranks[Math.max(0, r - 1)] : "") },
+            [D.iconData && D.iconData[t.icon] ? el("img", { src: D.iconData[t.icon], alt: "" }) : el("span", { "class": "ph" }), el("b", { text: r + "/" + t.max })]);
+          b.style.gridRow = (t.row + 1); b.style.gridColumn = (t.col + 1);
+          b.addEventListener("click", function () { picked = [ti, i]; add(ti, i); if (whyNot(ti, i)) draw(); });
+          b.addEventListener("contextmenu", function (e) { e.preventDefault(); picked = [ti, i]; sub(ti, i); draw(); });
+          g.appendChild(b);
+        });
+        grid.appendChild(el("div", { "class": "tree" }, [el("h4", null, [T.name, el("span", { text: String(treePts(ti)) })]), g]));
+      });
+
+      detail.textContent = "";
+      if (!picked) return;
+      var ti = picked[0], i = picked[1], t = trees[ti].talents[i], r = plan[ti][i], why = whyNot(ti, i);
+      var plus = el("button", { type: "button", "aria-label": "Add a point", text: "+" }); plus.disabled = !!why;
+      var minus = el("button", { type: "button", "aria-label": "Take a point back", text: "−" }); minus.disabled = !canRemove(ti, i);
+      plus.addEventListener("click", function () { add(ti, i); });
+      minus.addEventListener("click", function () { sub(ti, i); });
+      detail.appendChild(el("div", { "class": "tdetail" }, [
+        el("span", { "class": "ic" }, [D.iconData && D.iconData[t.icon] ? el("img", { src: D.iconData[t.icon], alt: "" }) : null]),
+        el("div", null, [
+          el("h5", { text: t.n }),
+          el("div", { "class": "rk", text: trees[ti].name + " · rank " + r + " of " + t.max + (t.need ? " · needs " + t.need + " points in the tree" : "") }),
+          r > 0 ? el("p", null, [el("small", { text: "Now" }), t.ranks[r - 1] || ""]) : null,
+          r < t.max ? el("p", null, [el("small", { text: r ? "Next rank" : "Rank 1" }), t.ranks[r] || ""]) : null,
+          why && r < t.max ? el("p", { "class": "why", text: why }) : null
+        ]),
+        el("div", { "class": "pm" }, [minus, plus])
       ]));
     }
+    load(); draw();
   }
 
   // ---------- farming ----------

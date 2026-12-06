@@ -76,21 +76,51 @@ button:disabled { opacity: .55; cursor: default; filter: none; }
 .tile b { font: 600 24px/1.1 var(--body); font-variant-numeric: tabular-nums; }
 .tile span { font: 12px/1.3 var(--mono); color: var(--muted); letter-spacing: .04em; }
 
-/* roster */
-.roster { display: grid; gap: 16px; }
-.roster .grp { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.roster .who { font: 600 13px/1.2 var(--body); color: var(--muted); margin: 0 0 8px; }
+/* sidebar + sheet */
+.app { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 20px; align-items: start; }
+.app.collapsed { grid-template-columns: 64px minmax(0, 1fr); }
+.side { position: sticky; top: 12px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 10px; display: grid; gap: 8px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.sidehead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; }
+.sidehead h3 { margin: 0; }
+.fold { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 1px var(--rule); padding: 6px 10px; font-size: 16px; line-height: 1; }
+.roster { display: grid; gap: 12px; }
+.roster .grp { display: grid; gap: 2px; }
+.roster .who { font: 600 12.5px/1.2 var(--body); color: var(--muted); margin: 0 6px 4px; }
 .pick {
-  text-align: left; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px;
-  padding: 14px 16px; display: grid; gap: 6px; font: inherit; cursor: pointer; box-shadow: none;
+  text-align: left; background: transparent; color: var(--ink); border: 1px solid transparent; border-radius: 8px;
+  padding: 7px 8px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1px 9px; align-items: center;
+  font: inherit; cursor: pointer; box-shadow: none; width: 100%;
 }
-.pick:hover { filter: none; border-color: var(--gold); }
-.pick[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold), 0 0 0 3px var(--gold-soft); }
-.pick .row1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pick .nm { font: 600 16px/1.2 var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pick .lv { margin-left: auto; font: 600 13px/1 var(--mono); color: var(--gold); white-space: nowrap; }
-.pick .sub { font-size: 12.5px; color: var(--muted); }
+.pick:hover { filter: none; background: var(--track); }
+.pick[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-soft); }
+.pick .ic { grid-row: 1 / span 2; }
+.pick .nm { font: 600 14px/1.25 var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick .lv { font: 600 12.5px/1 var(--mono); color: var(--gold); white-space: nowrap; }
+.pick .sub { grid-column: 2 / 4; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--rule); }
+.app.collapsed .side { padding: 10px 6px; }
+.app.collapsed .sidehead { justify-content: center; padding: 0; }
+.app.collapsed .sidehead h3, .app.collapsed .who, .app.collapsed .pick .nm, .app.collapsed .pick .lv, .app.collapsed .pick .sub { display: none; }
+.app.collapsed .pick { grid-template-columns: auto; justify-content: center; padding: 7px 4px; }
+.app.collapsed .roster .grp + .grp, .app.collapsed .duopick { border-top: 1px solid var(--rule); padding-top: 6px; }
+.sheet { display: grid; gap: 14px; min-width: 0; }
+.sheethead { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.crest { width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; flex: none; box-shadow: 0 0 0 1px var(--rule); overflow: hidden; }
+.crest .ico.lg, .crest .ico { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.crest b { font: 700 26px/1 var(--display); color: #1b130b; }
+.sheethead h2 { font: 700 clamp(22px, 3vw, 28px)/1.1 var(--display); }
+.sheethead .meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--rule); overflow-x: auto; }
+.tab { background: transparent; color: var(--muted); border-radius: 0; padding: 10px 14px; font: 600 14px/1 var(--body); border-bottom: 2px solid transparent; white-space: nowrap; box-shadow: none; }
+.tab:hover { filter: none; color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--gold); }
+@media (max-width: 720px) {
+  .app, .app.collapsed { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; max-height: none; }
+  .app.collapsed .sidehead { justify-content: space-between; padding: 0 4px; }
+  .app.collapsed .sidehead h3 { display: block; }
+  .app.collapsed .roster { display: none; }
+}
 
 /* detail grid */
 .detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -236,14 +266,21 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
   <section class="totals" id="totals" aria-label="Account totals"></section>
 
-  <section>
-    <h3>Characters</h3>
-    <div class="roster" id="roster" role="group" aria-label="Pick a character"></div>
-  </section>
-
-  <section class="detail" id="detail" aria-live="polite"></section>
-
-  <section class="detail" id="duo"></section>
+  <div class="app" id="app">
+    <aside class="side" id="side">
+      <div class="sidehead">
+        <h3 id="side-title">Characters</h3>
+        <button class="fold" id="fold" type="button" aria-expanded="true" aria-controls="roster" title="Collapse the sidebar">‹</button>
+      </div>
+      <div class="roster" id="roster" role="group" aria-label="Pick a character"></div>
+    </aside>
+    <section class="sheet" aria-live="polite">
+      <div class="sheethead" id="sheethead"></div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Character sheet"></div>
+      <div class="detail" id="detail"></div>
+      <div class="detail" id="duo" hidden></div>
+    </section>
+  </div>
 </main>
 
 <div id="tip" hidden></div>
@@ -386,37 +423,118 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       .forEach(function (x) { box.appendChild(el("div", { "class": "tile" }, [el("b", { text: x[0] }), el("span", { text: x[1] })])); });
   }
 
+  var view = store("fm-view") || "char";   // "char" or "duo"
+  var TABS = [["overview", "Overview"], ["profs", "Professions"], ["loot", "Loot"], ["farm", "Farming"], ["gather", "Gathering"]];
+  var tab = store("fm-tab") || "overview";
+  if (!TABS.some(function (t) { return t[0] === tab; })) tab = "overview";
+
+  function classIcon(c) {
+    return ico("class:" + c["class"]) || el("span", { "class": "dot", style: "background:" + (CLASS_COLOR[c["class"]] || "var(--faint)") });
+  }
+
   function renderRoster() {
     var box = document.getElementById("roster");
     box.textContent = "";
     var owners = DATA.owners && DATA.owners.length ? DATA.owners : [null];
     var groups = {};
     owners.forEach(function (o) {
-      var wrap = el("div");
-      if (owners.length > 1) wrap.appendChild(el("p", { "class": "who", text: o + "'s characters" }));
-      groups[o] = el("div", { "class": "grp" });
-      wrap.appendChild(groups[o]);
+      var wrap = el("div", { "class": "grp" });
+      if (owners.length > 1) wrap.appendChild(el("p", { "class": "who", text: o }));
+      groups[o] = wrap;
       box.appendChild(wrap);
     });
     DATA.chars.forEach(function (c) {
-      var b = el("button", { "class": "pick", type: "button", "aria-pressed": String(c.key === sel) }, [
-        el("span", { "class": "row1" }, [
-          ico("class:" + c["class"]) || el("span", { "class": "dot", style: "background:" + (CLASS_COLOR[c["class"]] || "var(--faint)") }),
-          el("span", { "class": "nm", text: c.name }),
-          el("span", { "class": "lv", text: "Lv " + c.level })
-        ]),
-        el("span", { "class": "sub", text: cap(c["class"]) + " · " + dur(c.played) + " tracked" })
+      var on = view === "char" && c.key === sel;
+      var b = el("button", { "class": "pick", type: "button", "aria-pressed": String(on), title: c.name + " · level " + c.level }, [
+        el("span", { "class": "ic" }, [classIcon(c)]),
+        el("span", { "class": "nm", text: c.name }),
+        el("span", { "class": "lv", text: c.level }),
+        el("span", { "class": "sub", text: cap(c["class"]) + " · " + dur(c.played) })
       ]);
-      b.addEventListener("click", function () { sel = c.key; store("fm-char", sel); renderRoster(); renderDetail(); });
+      b.addEventListener("click", function () {
+        sel = c.key; view = "char"; store("fm-char", sel); store("fm-view", view);
+        if (window.matchMedia("(max-width: 720px)").matches) setFold(true);
+        renderRoster(); renderDetail();
+      });
       (groups[c.owner] || groups[owners[0]]).appendChild(b);
+    });
+    if (DATA.duo && DATA.duo.length) {
+      var d = el("button", { "class": "pick duopick", type: "button", "aria-pressed": String(view === "duo"), title: "Duo: head to head" }, [
+        el("span", { "class": "ic" }, [el("span", { "class": "dot", style: "background:linear-gradient(90deg,var(--you) 50%,var(--her) 50%)" })]),
+        el("span", { "class": "nm", text: "Duo" }),
+        el("span", { "class": "lv", text: "" }),
+        el("span", { "class": "sub", text: "Head to head" })
+      ]);
+      d.addEventListener("click", function () {
+        view = "duo"; store("fm-view", view);
+        if (window.matchMedia("(max-width: 720px)").matches) setFold(true);
+        renderRoster(); renderDetail();
+      });
+      box.appendChild(d);
+    }
+  }
+
+  // collapsible sidebar: remembered per viewer; on phones it starts folded
+  var app = document.getElementById("app"), foldBtn = document.getElementById("fold");
+  function setFold(on) {
+    app.classList.toggle("collapsed", on);
+    foldBtn.setAttribute("aria-expanded", String(!on));
+    var phone = window.matchMedia("(max-width: 720px)").matches;
+    foldBtn.textContent = phone ? (on ? "Show" : "Hide") : (on ? "›" : "‹");
+    foldBtn.title = on ? "Show the character list" : "Collapse the sidebar";
+    store("fm-fold", on ? "1" : "0");
+  }
+  foldBtn.addEventListener("click", function () { setFold(!app.classList.contains("collapsed")); });
+  (function () {
+    var saved = store("fm-fold");
+    setFold(saved === null || saved === undefined ? window.matchMedia("(max-width: 720px)").matches : saved === "1");
+  })();
+
+  function renderSheetHead(c) {
+    var box = document.getElementById("sheethead");
+    box.textContent = "";
+    if (view === "duo") {
+      box.appendChild(el("div", null, [el("h2", { text: "Duo" }), el("div", { "class": "meta", text: "Both players side by side" })]));
+      return;
+    }
+    if (!c.name) return;
+    var crestIco = ico("class:" + c["class"], "lg");
+    box.appendChild(el("div", { "class": "crest", style: "background:" + (CLASS_COLOR[c["class"]] || "var(--track)") },
+      [crestIco || el("b", { text: (c.name || "?").charAt(0) })]));
+    box.appendChild(el("div", null, [
+      el("h2", { text: c.name }),
+      el("div", { "class": "meta", text: "Level " + c.level + " " + cap(c["class"]) + (c.owner ? " · " + c.owner : "") +
+        " · last played " + day(c.lastSeen) })
+    ]));
+  }
+
+  function renderTabs() {
+    var box = document.getElementById("tabs");
+    box.textContent = "";
+    box.hidden = view === "duo";
+    TABS.forEach(function (t) {
+      var b = el("button", { "class": "tab", type: "button", role: "tab", "aria-selected": String(t[0] === tab) }, [t[1]]);
+      b.addEventListener("click", function () { tab = t[0]; store("fm-tab", tab); renderDetail(); });
+      box.appendChild(b);
     });
   }
 
   function renderDetail() {
     var c = DATA.chars.filter(function (x) { return x.key === sel; })[0];
     var box = document.getElementById("detail");
+    var duoBox = document.getElementById("duo");
     box.textContent = "";
-    if (!c) return;
+    if (view === "duo" && !(DATA.duo && DATA.duo.length)) view = "char";
+    renderSheetHead(c || {});
+    renderTabs();
+    box.hidden = view === "duo";
+    duoBox.hidden = view !== "duo";
+    if (view === "duo" || !c) return;
+
+    if (tab === "profs") { renderProfessions(box, c); return; }
+    if (tab === "loot") { box.appendChild(renderLoot(c)); return; }
+    if (tab === "farm") { box.appendChild(renderFarm(c)); return; }
+    if (tab === "gather") { renderGathering(box, c); return; }
 
     // overview
     var s = c.stats;
@@ -426,14 +544,6 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       ["Gold earned", gold(s.goldEarned)], ["Gold spent", gold(s.goldSpent)],
       ["Looted from mobs", gold(s.goldLooted)], ["Last played", day(c.lastSeen)]
     ]).map(function (x) { return el("div", null, [el("b", { text: x[1] }), el("span", { text: x[0] })]); }))]));
-
-    renderProfessions(box, c);
-
-    // loot, filterable by quality
-    box.appendChild(renderLoot(c));
-
-    // farming by mob (ForeverMetrics 0.17.19)
-    box.appendChild(renderFarm(c));
 
     // most hunted
     // each mob links to a Wowhead Classic search, opened on its NPCs tab (drop table one click away)
@@ -446,7 +556,18 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var skills = c.skills.slice(0, 8).map(function (x) { return { name: x.name, value: x.rank, icon: "prof:" + x.name }; });
     box.appendChild(panel("Skills", false, [barList(skills, function (v) { return v + " / 300"; }, function (r) { return r.name + " " + r.value + " of 300"; }, 300) || empty("Skills show up after their first skill-up.")]));
 
-    // gathering
+    // newest finds, three of them, as a teaser for the Loot tab
+    var recent = c.loot.notable.slice(-3).reverse();
+    if (recent.length) box.appendChild(panel("Newest finds", true, [el("ul", { "class": "finds" }, recent.map(function (f) {
+      var it = el("li", null, [ico("item:" + f.id) || el("span", { "class": "sw", style: "background:" + ((QUAL[f.q] || QUAL[1]).c) }),
+        el("span", { text: f.name || "?", style: "color:" + ((QUAL[f.q] || QUAL[1]).c === "#ffffff" ? "var(--ink)" : (QUAL[f.q] || QUAL[1]).c) }),
+        el("span", { "class": "qty", text: day(f.t) }),
+        el("span", { "class": "meta", text: [f.mob, f.zone].filter(Boolean).join(" · ") })]);
+      return it;
+    }))]));
+  }
+
+  function renderGathering(box, c) {
     var g = Object.keys(c.gathering);
     box.appendChild(panel("Gathering", false, g.length ? g.map(function (k) {
       var G = c.gathering[k];
@@ -455,7 +576,6 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         barList(G.items.map(function (it) { return { name: it.name, value: it.value, icon: "name:" + it.name }; }), n)
       ]);
     }) : [empty("No gathering yet.")]));
-
   }
 
   // ---------- farming ----------

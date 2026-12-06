@@ -71,7 +71,8 @@ button:disabled { opacity: .55; cursor: default; filter: none; }
 .ghost { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
 
 /* totals */
-.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.totals { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.totals .tile { flex: 1 1 140px; min-width: 132px; scroll-snap-align: start; white-space: nowrap; }
 .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; display: grid; gap: 4px; }
 .tile b { font: 600 24px/1.1 var(--body); font-variant-numeric: tabular-nums; }
 .tile span { font: 12px/1.3 var(--mono); color: var(--muted); letter-spacing: .04em; }
@@ -840,8 +841,16 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   }
   var BOOK_GROUPS = [["now", "Can craft now"], ["known", "Known"], ["learn", "Learn at the trainer"], ["up", "Coming up"]];
   function charOf(key) { return DATA.chars.filter(function (c) { return c.key === key; })[0] || { name: key.split("-")[0] }; }
+  // class colour, but a second character of the same class gets its own shade
+  var ALT_COLOR = { MAGE: "#9b7fe6", WARRIOR: "#8a5a2b", ROGUE: "#c9a400", SHAMAN: "#5aa8ff", DRUID: "#b3530a",
+    PRIEST: "#9aa3ad", PALADIN: "#c2457f", HUNTER: "#5e8f2e", WARLOCK: "#4b4fb8" };
+  function charColor(key) {
+    var c = charOf(key), same = DATA.chars.filter(function (x) { return x["class"] === c["class"]; });
+    var i = same.indexOf(c);
+    return i > 0 && ALT_COLOR[c["class"]] ? ALT_COLOR[c["class"]] : (CLASS_COLOR[c["class"]] || "var(--faint)");
+  }
   function cdot(key, st) {
-    var c = charOf(key), col = CLASS_COLOR[c["class"]] || "var(--faint)";
+    var c = charOf(key), col = charColor(key);
     if (!st) return el("span", { "class": "cd x", "aria-hidden": "true" });
     var t = c.name + (st[0] === "k" ? (st[1] > 0 ? ": can make " + n(st[1]) + " now" : ": knows it")
       : st[0] === "l" ? ": can learn it now for " + gold(st[2]) : ": learns it at skill " + st[1]);

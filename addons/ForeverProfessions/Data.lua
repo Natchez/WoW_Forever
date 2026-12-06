@@ -3142,6 +3142,7 @@ ForeverProfessions_Items = {
   [249409] = "Cerulean Dye",
   [249427] = "Pristine Leather",
   [250339] = "Minor Mageblood Elixir",
+  [250620] = "Gemmed Copper Boots",
   [252437] = "Forceful Medium Armor Kit",
   [252452] = "Mystic Heavy Armor Kit",
   [252453] = "Forceful Heavy Armor Kit",

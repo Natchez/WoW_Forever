@@ -52,9 +52,10 @@ local function numTabs()
   return n
 end
 
-local function readTrees()
-  trees = {}
-  if not (GetNumTalents and GetTalentInfo) then return false end
+-- Reads the trees into a new table; returns it and how many talents it found
+local function readTreesFresh()
+  local trees = {}
+  if not (GetNumTalents and GetTalentInfo) then return trees, 0 end
   local found = 0
   for tab = 1, math.min(3, numTabs()) do
     local T = { name = tabName(tab), talents = {} }
@@ -73,6 +74,14 @@ local function readTrees()
     end
     trees[tab] = T
   end
+  return trees, found
+end
+-- Gear.lua saves a snapshot of the real talents with this (read-only)
+FM.ReadTalentTrees = readTreesFresh
+
+local function readTrees()
+  local found
+  trees, found = readTreesFresh()
   return found > 0
 end
 

@@ -1,6 +1,12 @@
-# Forever Metrics (v0.17.23)
+# Forever Metrics (v0.17.24)
 
 A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity feed and stats for every character, and you can swap between characters or view totals for your whole account.
+
+## What changed in 0.17.24 (gear for the stats page)
+- **Your gear is saved for the stats page.** Each character's equipped items (name, quality, item level, enchant, icon) are saved when you log in and whenever you change gear, so the download page can show a **Gear** tab on each character, like an armory.
+- **Your spent talents are saved too**, when you log in and when you spend a point, so the Gear tab can list them.
+- Read-only: it only asks the game what you're wearing. Blizzard's character window isn't touched.
+- Log in on each character once after updating so its gear shows up on the page.
 
 ## What changed in 0.17.23 (hide chat fix)
 - **Hide chat until used works now.** It checked the mouse with a game function Forever doesn't have, so it failed 20 times a second and the chat never faded. It now asks each chat window directly.
@@ -69,7 +75,7 @@ Old settings from removed features stay in your saved file, unused.
   - **Chat**
   - **Quality of Life**
 
-The window title shows the installed version, like "Forever Metrics v0.17.23", and so does the "loaded" line in chat at login.
+The window title shows the installed version, like "Forever Metrics v0.17.24", and so does the "loaded" line in chat at login.
 
 `<` and `>` at the top right switch characters (including "All Characters") on pages that show one character's data. `/fm settings` opens straight to the Options pages.
 

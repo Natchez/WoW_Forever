@@ -550,7 +550,7 @@ function FM:Realm()
 end
 
 -- Combine record src (newer) into dst. Counters add up, lists join, the
--- newer snapshot wins for bags, bank and professions.
+-- newer snapshot wins for bags, bank, gear, talents and professions.
 local function append(dst, src, max)
   for _, v in ipairs(src or {}) do dst[#dst + 1] = v end
   while max and #dst > max do table.remove(dst, 1) end
@@ -593,7 +593,7 @@ local function mergeChar(dst, src)
   end
   src.skills = nil
   -- newer snapshot wins
-  for _, k in ipairs({ "bags", "bank", "lastLevelUp" }) do
+  for _, k in ipairs({ "bags", "bank", "lastLevelUp", "gear", "talentBuild" }) do
     if src[k] then dst[k] = src[k]; src[k] = nil end
   end
   if src.prof then

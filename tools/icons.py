@@ -4,7 +4,7 @@ Usage:
     python tools/icons.py        # after tools/stats.py
 
 Reads download-page/stats.json, finds every spell and item ID it mentions
-(recipes, reagents, loot) plus classes and professions, looks up each
+(recipes, reagents, loot, equipped gear) plus classes and professions, looks up each
 one's icon name on Wowhead (Classic data), downloads the 56px icons to
 download-page/icons/, and writes the mapping back into stats.json as
 "icons": {"spell:133": "spell_fire_flamebolt", "item:2589": ..., "class:MAGE": ...}.
@@ -108,6 +108,9 @@ def main():
                 items.add(n["id"])
         for e in c.get("reagents", []):
             items.add(e["id"])
+        for g in c.get("gear", []):  # equipped items (Gear tab)
+            if g.get("id"):
+                items.add(g["id"])
         for p in c.get("profs", []):
             profs.add(p["name"])
             for r in p["recipes"]:

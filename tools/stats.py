@@ -308,6 +308,49 @@ def pick_rows(loot):
     return out
 
 
+SLOT_NAMES = {1: "Head", 2: "Neck", 3: "Shoulders", 4: "Shirt", 5: "Chest", 6: "Waist", 7: "Legs", 8: "Feet",
+              9: "Wrists", 10: "Hands", 11: "Finger", 12: "Finger", 13: "Trinket", 14: "Trinket", 15: "Back",
+              16: "Main Hand", 17: "Off Hand", 18: "Ranged", 19: "Tabard"}
+
+
+def build_gear(c):
+    """Equipped items (ForeverMetrics 0.17.24+): one row per filled slot, slot order."""
+    out = []
+    for slot, e in sorted(as_map(as_dict(c.get("gear")).get("slots")).items()):
+        e = as_dict(e)
+        try:
+            slot = int(slot)
+        except (TypeError, ValueError):
+            continue
+        if not e.get("id") or slot not in SLOT_NAMES:
+            continue
+        row = {"slot": slot, "slotName": SLOT_NAMES[slot], "id": e["id"], "name": e.get("name"),
+               "q": e.get("q"), "ilvl": e.get("ilvl")}
+        if e.get("ench"):
+            row["ench"] = e["ench"]
+        if e.get("suffix"):
+            row["suffix"] = e["suffix"]
+        if e.get("t"):
+            row["t"] = e["t"]
+        out.append(row)
+    return out
+
+
+def build_talents(c):
+    """Spent talents per tree (ForeverMetrics 0.17.24+), or None."""
+    tb = as_dict(c.get("talentBuild"))
+    trees = []
+    for T in as_list(tb.get("trees")):
+        T = as_dict(T)
+        trees.append({"name": T.get("name"), "spent": T.get("spent", 0),
+                      "talents": [{"name": as_dict(t).get("name"), "rank": as_dict(t).get("rank"),
+                                   "max": as_dict(t).get("max"), "tier": as_dict(t).get("tier")}
+                                  for t in as_list(T.get("talents"))]})
+    if not trees:
+        return None
+    return {"seen": tb.get("seen"), "level": tb.get("level"), "spent": tb.get("spent", 0), "trees": trees}
+
+
 def build_char(key, c, trainers=None):
     s = as_dict(c.get("stats"))
     loot = as_dict(c.get("loot"))
@@ -348,6 +391,9 @@ def build_char(key, c, trainers=None):
                  "longestDry": loot.get("longestDry", 0),
                  "farm": farm_rows(loot),
                  "pick": pick_rows(loot)},
+        "gear": build_gear(c),
+        "gearSeen": as_dict(c.get("gear")).get("seen"),
+        "talents": build_talents(c),
         **profs_and_bags(c, trainers or {}),
     }
 
@@ -450,7 +496,7 @@ def merge_blank_realm(chars):
                 o["gains"] = o.get("gains", 0) + v.get("gains", 0)
             else:
                 sk[n] = v
-        for k in ("bags", "bank", "lastLevelUp"):
+        for k in ("bags", "bank", "lastLevelUp", "gear", "talentBuild"):
             if k in src:
                 dst[k] = src.pop(k)
         pr = as_dict(dst.get("prof"))

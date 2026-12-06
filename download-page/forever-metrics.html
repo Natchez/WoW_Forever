@@ -23,6 +23,8 @@
   --btn-ink: #fffaf0;
   --ok: #3f7d3a;
   --err: #a8382c;
+  /* item quality text, darkened in light mode so greens and whites stay readable */
+  --q0: #7a7a7a; --q1: #2b2016; --q2: #1d7f12; --q3: #0062c4; --q4: #8a2bd1; --q5: #c45f00;
   --display: "Cinzel", "Trajan Pro", Georgia, serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
@@ -33,6 +35,7 @@
     --gold: #e1b45e; --gold-soft: #4a3820; --rule: #3d2e1d; --track: #33261a; --bar: #d9a94f;
     --you: #3987e5; --her: #d55181;
     --btn-ink: #1c140b; --ok: #8fd17f; --err: #f08a7c; color-scheme: dark;
+    --q0: #9d9d9d; --q1: #f1e6d4; --q2: #1eff00; --q3: #3d9bff; --q4: #b965f5; --q5: #ff8000;
   }
 }
 :root[data-theme="dark"] {
@@ -40,6 +43,7 @@
   --gold: #e1b45e; --gold-soft: #4a3820; --rule: #3d2e1d; --track: #33261a; --bar: #d9a94f;
   --you: #3987e5; --her: #d55181;
   --btn-ink: #1c140b; --ok: #8fd17f; --err: #f08a7c; color-scheme: dark;
+  --q0: #9d9d9d; --q1: #f1e6d4; --q2: #1eff00; --q3: #3d9bff; --q4: #b965f5; --q5: #ff8000;
 }
 * { box-sizing: border-box; }
 body {
@@ -289,6 +293,53 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .reag li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; min-width: 0; }
 .reag .rn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reag .rm { font: 12px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+
+/* gear: the in-game character screen, two columns of slots and weapons along the bottom */
+.paper { display: grid; grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr); grid-template-areas: "l mid r" "w w w"; gap: 8px 14px; }
+.paper .col { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.paper .col.l { grid-area: l; } .paper .col.r { grid-area: r; }
+.paper .mid { grid-area: mid; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center;
+  border: 1px solid var(--rule); border-radius: 10px; background: var(--track); padding: 14px 10px; }
+.paper .mid .crest { width: 64px; height: 64px; }
+.paper .mid b { font: 700 30px/1 var(--display); font-variant-numeric: tabular-nums; }
+.paper .mid span { font: 11.5px/1.35 var(--mono); color: var(--muted); letter-spacing: .03em; }
+.paper .weap { grid-area: w; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 2px; }
+.gslot { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 1px 10px; align-items: center; min-height: 44px;
+  padding: 4px 6px; border-radius: 8px; color: inherit; text-decoration: none; min-width: 0; }
+a.gslot:hover { background: var(--track); }
+a.gslot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.gslot .gi { grid-row: 1 / span 2; width: 36px; height: 36px; border-radius: 7px; display: block; object-fit: cover; }
+.gslot .gn { font: 600 13.5px/1.25 var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.gslot .gm { font: 11.5px/1.3 var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.gslot .gm .en { color: var(--ok); }
+.gslot.none .gi { background: transparent; border: 1.5px dashed var(--rule); box-sizing: border-box; }
+.gslot.none .gn { font-weight: 500; color: var(--faint); }
+.paper .col.r .gslot { grid-template-columns: minmax(0, 1fr) 36px; text-align: right; }
+.paper .col.r .gslot .gi { grid-column: 2; grid-row: 1 / span 2; }
+.paper .col.r .gslot .gn, .paper .col.r .gslot .gm { grid-column: 1; grid-row: auto; }
+.q0 { color: var(--q0); } .q1 { color: var(--q1); } .q2 { color: var(--q2); } .q3 { color: var(--q3); } .q4 { color: var(--q4); } .q5 { color: var(--q5); }
+.gnote { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+.tal { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 18px; }
+.tal h4 { margin: 0 0 6px; font: 600 13px/1.2 var(--body); display: flex; justify-content: space-between; gap: 8px; }
+.tal h4 span { font: 600 12.5px/1 var(--mono); color: var(--gold); }
+.tal ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; }
+.tal li { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+.tal li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tal li span:last-child { font: 12px/1.5 var(--mono); color: var(--muted); white-space: nowrap; }
+.tal li.max span:last-child { color: var(--gold); }
+@media (max-width: 860px) and (min-width: 721px), (max-width: 600px) {
+  .paper { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "mid mid" "l r" "w w"; }
+  .paper .mid { grid-template-columns: auto auto; place-content: center; align-items: center; gap: 4px 14px; text-align: left; padding: 10px 12px; }
+  .paper .mid .crest { grid-row: 1 / span 2; width: 48px; height: 48px; }
+  .paper .mid b { font-size: 24px; }
+}
+@media (max-width: 600px) {
+  .gslot { grid-template-columns: 30px minmax(0, 1fr); gap: 1px 7px; padding: 4px 2px; min-height: 40px; }
+  .gslot .gi { width: 30px; height: 30px; border-radius: 6px; }
+  .paper .col.r .gslot { grid-template-columns: minmax(0, 1fr) 30px; }
+  .gslot .gn { font-size: 12.5px; }
+  .gslot .gm { font-size: 11px; }
+}
 </style>
 
 <main>
@@ -472,7 +523,7 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
   var view = store("fm-view") || "char";   // "char", "book" or "duo"
   var book = { p: store("fm-book") || "", f: "all", q: "" };
-  var TABS = [["overview", "Overview"], ["profs", "Professions"], ["loot", "Loot"], ["farm", "Farming"], ["gather", "Gathering"]];
+  var TABS = [["overview", "Overview"], ["gear", "Gear"], ["profs", "Professions"], ["loot", "Loot"], ["farm", "Farming"], ["gather", "Gathering"]];
   var tab = store("fm-tab") || "overview";
   if (!TABS.some(function (t) { return t[0] === tab; })) tab = "overview";
 
@@ -608,6 +659,7 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     if (tab === "loot") { box.appendChild(renderLoot(c)); return; }
     if (tab === "farm") { box.appendChild(renderFarm(c)); return; }
     if (tab === "gather") { renderGathering(box, c); return; }
+    if (tab === "gear") { renderGear(box, c); return; }
 
     // overview
     var s = c.stats;
@@ -649,6 +701,79 @@ select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         barList(G.items.map(function (it) { return { name: it.name, value: it.value, icon: "name:" + it.name }; }), n)
       ]);
     }) : [empty("No gathering yet.")]));
+  }
+
+  // ---------- gear ----------
+  // Laid out like the in-game character screen. Gear is saved by ForeverMetrics 0.17.24+.
+  var GEAR_L = [[1, "Head"], [2, "Neck"], [3, "Shoulders"], [15, "Back"], [5, "Chest"], [4, "Shirt"], [19, "Tabard"], [9, "Wrists"]];
+  var GEAR_R = [[10, "Hands"], [6, "Waist"], [7, "Legs"], [8, "Feet"], [11, "Finger"], [12, "Finger"], [13, "Trinket"], [14, "Trinket"]];
+  var GEAR_W = [[16, "Main Hand"], [17, "Off Hand"], [18, "Ranged"]];
+  function gearSlot(item, label) {
+    if (!item) {
+      return el("div", { "class": "gslot none", "aria-label": label + ": empty" }, [
+        el("span", { "class": "gi" }), el("span", { "class": "gn", text: label })]);
+    }
+    var q = item.q != null && item.q >= 0 && item.q <= 5 ? item.q : 1;
+    var Q = QUAL[q] || QUAL[1];
+    var icon = ico("item:" + item.id, "gi");
+    if (icon) icon.style.boxShadow = "0 0 0 1.5px " + Q.c;
+    else icon = el("span", { "class": "gi", style: "background:var(--track);box-shadow:0 0 0 1.5px " + Q.c });
+    var meta = [label, item.ilvl ? "ilvl " + item.ilvl : null].filter(Boolean).join(" · ");
+    var tipText = (item.name || "Item " + item.id) + "\n" + Q.n + " " + label.toLowerCase() +
+      (item.ilvl ? " · item level " + item.ilvl : "") + (item.ench ? "\nEnchanted (enchant " + item.ench + ")" : "") +
+      (item.t ? "\nWorn since " + day(item.t) : "") + "\nClick for Wowhead";
+    return el("a", { "class": "gslot", href: "https://www.wowhead.com/classic/item=" + item.id, target: "_blank", rel: "noopener",
+      "data-tip": tipText, "aria-label": label + ": " + (item.name || "item " + item.id) + (item.ilvl ? ", item level " + item.ilvl : "") + " on Wowhead (opens in a new tab)" }, [
+      icon,
+      el("span", { "class": "gn q" + q, text: item.name || "Item " + item.id }),
+      el("span", { "class": "gm" }, [meta, item.ench ? el("span", { "class": "en", text: " · enchanted" }) : null])
+    ]);
+  }
+  function renderGear(box, c) {
+    var gear = c.gear || [];
+    if (!gear.length) {
+      box.appendChild(panel("Gear", true, [empty("Shows up after logging into this character with ForeverMetrics 0.17.24 or newer.")]));
+    } else {
+      var by = {};
+      gear.forEach(function (g) { by[g.slot] = g; });
+      var lv = gear.filter(function (g) { return g.slot !== 4 && g.slot !== 19 && g.ilvl; });
+      var avg = lv.length ? lv.reduce(function (t, g) { return t + g.ilvl; }, 0) / lv.length : 0;
+      var filled = gear.filter(function (g) { return g.slot !== 4 && g.slot !== 19; }).length;
+      var col = function (list, side) {
+        return el("div", { "class": "col " + side }, list.map(function (x) { return gearSlot(by[x[0]], x[1]); }));
+      };
+      var crest = ico("class:" + c["class"], "lg");
+      var mid = el("div", { "class": "mid" }, [
+        el("div", { "class": "crest", style: "background:" + (CLASS_COLOR[c["class"]] || "var(--track)") },
+          [crest || el("b", { text: (c.name || "?").charAt(0) })]),
+        el("div", null, [
+          el("b", { text: avg ? avg.toFixed(1) : "–", "aria-label": "Average item level " + (avg ? avg.toFixed(1) : "unknown") }),
+          el("span", { style: "display:block", text: "average item level" }),
+          el("span", { style: "display:block", text: filled + " of 17 slots filled" })
+        ])
+      ]);
+      box.appendChild(panel("Equipped", true, [
+        el("div", { "class": "paper" }, [col(GEAR_L, "l"), mid, col(GEAR_R, "r"),
+          el("div", { "class": "weap" }, GEAR_W.map(function (x) { return gearSlot(by[x[0]], x[1]); }))]),
+        el("p", { "class": "gnote", text: "Average item level " + (avg ? avg.toFixed(1) : "unknown") + " across " + lv.length +
+          (lv.length === 1 ? " item" : " items") + " (shirt and tabard left out)." + (c.gearSeen ? " Seen " + when(c.gearSeen) + "." : "") })
+      ]));
+    }
+    var T = c.talents;
+    if (T && T.trees && T.trees.length) {
+      var split = T.trees.map(function (t) { return t.spent || 0; }).join(" / ");
+      box.appendChild(panel("Talents · " + (T.spent || 0) + " points (" + split + ")", true, [
+        el("div", { "class": "tal" }, T.trees.map(function (t) {
+          return el("div", null, [
+            el("h4", null, [el("span", { style: "font:inherit;color:var(--ink)", text: t.name || "?" }), el("span", { text: String(t.spent || 0) })]),
+            t.talents && t.talents.length ? el("ul", null, t.talents.map(function (x) {
+              return el("li", { "class": x.rank >= x.max ? "max" : "" }, [el("span", { text: x.name || "?" }), el("span", { text: x.rank + "/" + x.max })]);
+            })) : empty("No points spent.")
+          ]);
+        })),
+        T.seen ? el("p", { "class": "gnote", text: "Seen " + when(T.seen) + (T.level ? " at level " + T.level : "") + "." }) : null
+      ]));
+    }
   }
 
   // ---------- farming ----------

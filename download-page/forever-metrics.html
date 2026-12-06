@@ -718,12 +718,12 @@ a.gslot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
     var icon = ico("item:" + item.id, "gi");
     if (icon) icon.style.boxShadow = "0 0 0 1.5px " + Q.c;
     else icon = el("span", { "class": "gi", style: "background:var(--track);box-shadow:0 0 0 1.5px " + Q.c });
-    var meta = [label, item.ilvl ? "ilvl " + item.ilvl : null].filter(Boolean).join(" · ");
+    var meta = label;
     var tipText = (item.name || "Item " + item.id) + "\n" + Q.n + " " + label.toLowerCase() +
-      (item.ilvl ? " · item level " + item.ilvl : "") + (item.ench ? "\nEnchanted (enchant " + item.ench + ")" : "") +
+      (item.ench ? "\nEnchanted (enchant " + item.ench + ")" : "") +
       (item.t ? "\nWorn since " + day(item.t) : "") + "\nClick for Wowhead";
     return el("a", { "class": "gslot", href: "https://www.wowhead.com/classic/item=" + item.id, target: "_blank", rel: "noopener",
-      "data-tip": tipText, "aria-label": label + ": " + (item.name || "item " + item.id) + (item.ilvl ? ", item level " + item.ilvl : "") + " on Wowhead (opens in a new tab)" }, [
+      "data-tip": tipText, "aria-label": label + ": " + (item.name || "item " + item.id) + " on Wowhead (opens in a new tab)" }, [
       icon,
       el("span", { "class": "gn q" + q, text: item.name || "Item " + item.id }),
       el("span", { "class": "gm" }, [meta, item.ench ? el("span", { "class": "en", text: " · enchanted" }) : null])
@@ -736,8 +736,6 @@ a.gslot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
     } else {
       var by = {};
       gear.forEach(function (g) { by[g.slot] = g; });
-      var lv = gear.filter(function (g) { return g.slot !== 4 && g.slot !== 19 && g.ilvl; });
-      var avg = lv.length ? lv.reduce(function (t, g) { return t + g.ilvl; }, 0) / lv.length : 0;
       var filled = gear.filter(function (g) { return g.slot !== 4 && g.slot !== 19; }).length;
       var col = function (list, side) {
         return el("div", { "class": "col " + side }, list.map(function (x) { return gearSlot(by[x[0]], x[1]); }));
@@ -747,16 +745,14 @@ a.gslot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
         el("div", { "class": "crest", style: "background:" + (CLASS_COLOR[c["class"]] || "var(--track)") },
           [crest || el("b", { text: (c.name || "?").charAt(0) })]),
         el("div", null, [
-          el("b", { text: avg ? avg.toFixed(1) : "–", "aria-label": "Average item level " + (avg ? avg.toFixed(1) : "unknown") }),
-          el("span", { style: "display:block", text: "average item level" }),
-          el("span", { style: "display:block", text: filled + " of 17 slots filled" })
+          el("b", { text: filled + " / 17" }),
+          el("span", { style: "display:block", text: "slots filled" })
         ])
       ]);
       box.appendChild(panel("Equipped", true, [
         el("div", { "class": "paper" }, [col(GEAR_L, "l"), mid, col(GEAR_R, "r"),
           el("div", { "class": "weap" }, GEAR_W.map(function (x) { return gearSlot(by[x[0]], x[1]); }))]),
-        el("p", { "class": "gnote", text: "Average item level " + (avg ? avg.toFixed(1) : "unknown") + " across " + lv.length +
-          (lv.length === 1 ? " item" : " items") + " (shirt and tabard left out)." + (c.gearSeen ? " Seen " + when(c.gearSeen) + "." : "") })
+        c.gearSeen ? el("p", { "class": "gnote", text: "Seen " + when(c.gearSeen) + "." }) : null
       ]));
     }
     var T = c.talents;

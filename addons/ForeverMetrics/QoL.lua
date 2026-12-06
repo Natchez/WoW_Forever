@@ -287,7 +287,7 @@ local function applyChatIdle()
       idle.lastUsed = GetTime()
       idle.ticker = C_Timer.NewTicker(0.05, function()
         local ok, err = pcall(idleTick)
-        if not ok and FM.debug then print("|cffff6060ForeverMetrics chat:|r " .. tostring(err)) end
+        if not ok then FM:Err("chat", err) end
       end)
     end
   else
@@ -395,6 +395,6 @@ end
 
 ev:SetScript("OnEvent", function(_, event, ...)
   local ok, err = pcall(H[event], ...)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics QoL error|r", event, err) end
+  if not ok then FM:Err("QoL", event, err) end
 end)
 for event in pairs(H) do pcall(ev.RegisterEvent, ev, event) end

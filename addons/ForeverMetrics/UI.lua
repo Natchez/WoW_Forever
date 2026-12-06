@@ -712,7 +712,7 @@ activateOption = function(i)
       return
     end
     local ok, err = pcall(fn, FM)
-    if not ok then print("|cffff5555ForeverMetrics error|r", d.label, err) end
+    if not ok then print("|cffff5555ForeverMetrics error|r", d.label, err); FM:Err("options button", d.label, err) end
   else
     FM:SetSetting(d.key, not FM:GetSetting(d.key))
   end

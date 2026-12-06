@@ -264,7 +264,7 @@ local function install()
       local ok, err = pcall(r.update, frame)
       if not ok then
         PaperDollFrame_SetLabelAndText(frame, "?", "-", false, 0)
-        if FM.debug then print("|cffff5555ForeverMetrics stats|r", key, err) end
+        FM:Err("char stats", key, err)
       end
     end }
   end

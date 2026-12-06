@@ -72,7 +72,7 @@ end
 
 local function safeApply()
   local ok, err = pcall(apply)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics minimap error|r", err) end
+  if not ok then FM:Err("minimap", err) end
 end
 
 local ev = CreateFrame("Frame")

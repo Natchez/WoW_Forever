@@ -14,6 +14,77 @@ do
   FM.VERSION = getMeta and getMeta(ADDON, "Version") or "?"
 end
 
+---------------------------------------------------------------------------
+-- Error log: caught errors, uncaught Lua errors from any Forever addon, and
+-- Blizzard's "blocked from an action" popups are saved to
+-- ForeverMetricsDB.errors (newest last, up to 60; a repeat bumps a count),
+-- so an uploaded saved file shows what failed. /fm errors lists them.
+---------------------------------------------------------------------------
+local ERRORS_MAX = 60
+local pendingErrors = {} -- before the saved data loads
+
+local function errText(...)
+  local parts = {}
+  for i = 1, select("#", ...) do
+    local v = select(i, ...)
+    if issecretvalue and issecretvalue(v) then v = "<secret>" end
+    parts[#parts + 1] = tostring(v)
+  end
+  return table.concat(parts, " ")
+end
+
+local function storeError(e)
+  local db = ForeverMetricsDB
+  if not db then pendingErrors[#pendingErrors + 1] = e; return end
+  db.errors = db.errors or {}
+  local list = db.errors
+  for i = #list, math.max(1, #list - 20), -1 do -- same error again: count it
+    local o = list[i]
+    if o.addon == e.addon and o.where == e.where and o.err == e.err then
+      o.n, o.last = (o.n or 1) + 1, e.t
+      return
+    end
+  end
+  list[#list + 1] = e
+  while #list > ERRORS_MAX do table.remove(list, 1) end
+end
+
+-- FM:Err("threat", event, err): save it, and print it when /fm debug is on
+function FM:Err(where, ...)
+  local ok = pcall(function(...)
+    local e = { t = time(), addon = ADDON, where = tostring(where), err = errText(...):sub(1, 400),
+                v = FM.VERSION, char = FM.key or nil, n = 1 }
+    storeError(e)
+  end, ...)
+  if FM.debug then print("|cffff5555ForeverMetrics " .. tostring(where) .. " error|r", ...) end
+  return ok
+end
+
+-- for Forever Professions and Forever Buffs (they call this when it exists)
+function FM.RecordError(addon, where, err, version)
+  pcall(storeError, { t = time(), addon = tostring(addon), where = tostring(where),
+    err = errText(err):sub(1, 400), v = version, char = FM.key or nil, n = 1 })
+end
+
+-- Uncaught errors whose file is in a Forever addon
+do
+  local prev = geterrorhandler and geterrorhandler()
+  if seterrorhandler and prev then
+    seterrorhandler(function(msg, ...)
+      pcall(function()
+        local text = errText(msg)
+        local addon = text:match("AddOns[/\\](Forever%w+)")
+        if addon then
+          local stack = debugstack and debugstack(3, 6, 0) or nil
+          storeError({ t = time(), addon = addon, where = "uncaught", err = text:sub(1, 400),
+            stack = stack and stack:sub(1, 600) or nil, v = FM.VERSION, char = FM.key or nil, n = 1 })
+        end
+      end)
+      return prev(msg, ...)
+    end)
+  end
+end
+
 local FEED_MAX = 300      -- activity entries kept per character
 local SESSIONS_MAX = 20   -- session summaries kept per character
 local TICK = 10           -- seconds between time-played/zone ticks
@@ -448,7 +519,25 @@ function H.ADDON_LOADED(name)
   ForeverMetricsDB = ForeverMetricsDB or {}
   ForeverMetricsDB.version = 1
   ForeverMetricsDB.chars = ForeverMetricsDB.chars or {}
+  ForeverMetricsDB.errors = ForeverMetricsDB.errors or {}
+  for _, e in ipairs(pendingErrors) do storeError(e) end
+  pendingErrors = {}
 end
+
+-- "Forever Metrics has been blocked from an action only available to the
+-- Blizzard UI": the popup that makes you disable an addon
+local function blocked(kind)
+  return function(addon, fn)
+    addon = errText(addon)
+    if addon:find("^Forever") then
+      storeError({ t = time(), addon = addon, where = kind, err = "blocked: " .. errText(fn),
+        stack = debugstack and debugstack(3, 8, 0) or nil, v = FM.VERSION, char = FM.key or nil, n = 1 })
+      if FM.debug then print("|cffff5555" .. addon .. " " .. kind .. "|r", errText(fn)) end
+    end
+  end
+end
+H.ADDON_ACTION_BLOCKED = blocked("action blocked")
+H.ADDON_ACTION_FORBIDDEN = blocked("action forbidden")
 
 ---------------------------------------------------------------------------
 -- Realm name. In Nov 2026 Forever started returning "" from GetRealmName(),
@@ -568,7 +657,7 @@ local function mergeBlankRealm(realm)
         if ok then
           chars[key] = nil
           if FM.debug then print("|cff888888FM:|r merged", key, "into", good) end
-        elseif FM.debug then print("|cffff5555ForeverMetrics merge error|r", err) end
+        else FM:Err("merge", err) end
       else
         c.realm = realm
         chars[good], chars[key] = c, nil
@@ -916,9 +1005,9 @@ end
 f:SetScript("OnEvent", function(_, event, ...)
   local h = H[event]
   if not h then return end
-  if event ~= "ADDON_LOADED" and event ~= "PLAYER_LOGIN" and not FM.char then return end
+  if event ~= "ADDON_LOADED" and event ~= "PLAYER_LOGIN" and not event:find("^ADDON_ACTION") and not FM.char then return end
   local ok, err = pcall(h, ...)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics error|r", event, err) end
+  if not ok then FM:Err("core", event, err) end
 end)
 
 for event in pairs(H) do
@@ -929,6 +1018,22 @@ end
 ---------------------------------------------------------------------------
 -- Session recap + slash commands
 ---------------------------------------------------------------------------
+
+function FM:ErrorsCommand(rest)
+  local db = ForeverMetricsDB
+  if rest == "clear" then
+    if db then db.errors = {} end
+    print("|cffe8c27aForever Metrics|r error log cleared.")
+    return
+  end
+  local list = db and db.errors or {}
+  print(("|cffe8c27aForever Metrics|r %d saved error%s (newest last). /fm errors clear empties the log."):format(#list, #list == 1 and "" or "s"))
+  for i = math.max(1, #list - 9), #list do
+    local e = list[i]
+    print(("  |cffa8977a%s|r %s · %s%s: %s"):format(date("%m/%d %H:%M", e.last or e.t), e.addon or "?", e.where or "?",
+      (e.n or 1) > 1 and (" ×" .. e.n) or "", e.err or ""))
+  end
+end
 
 function FM:SessionRecap()
   local s = self.session
@@ -969,6 +1074,8 @@ SlashCmdList.FOREVERMETRICS = function(arg)
     if FM.APCommand then FM:APCommand(rest) end
   elseif cmd == "talents" or cmd == "talent" then
     if FM.TalentsCommand then FM:TalentsCommand(rest) end
+  elseif cmd == "errors" then
+    FM:ErrorsCommand(rest)
   elseif cmd == "farm" then
     if FM.FarmCommand then FM:FarmCommand() end
   elseif cmd == "gold" then

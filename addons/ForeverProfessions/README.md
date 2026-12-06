@@ -1,4 +1,4 @@
-# Forever Professions (v0.2.7)
+# Forever Professions (v0.2.8)
 
 Shows which recipes use an item, and every profession across all your characters. Type `/fp` in game.
 
@@ -64,3 +64,6 @@ A material turns green when one character has enough for the bundle on their own
 - `/fp options`: tooltip options
 - `/fp <text>`: search recipes and materials
 - `/fp debug`: print errors in chat if something isn't working
+
+## Error log (v0.2.8)
+Errors Forever Professions catches are saved to `ForeverProfessionsDB.errors` (the last 40), so an uploaded `ForeverProfessions.lua` shows what failed. `/fp debug` still prints them as they happen.

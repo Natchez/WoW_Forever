@@ -668,7 +668,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
       toOnline("B", "")
     end
   end, ...)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics duo error|r", event, err) end
+  if not ok then FM:Err("duo", event, err) end
 end)
 
 for _, e in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_ADDON", "CHAT_MSG_SYSTEM", "GROUP_ROSTER_UPDATE",

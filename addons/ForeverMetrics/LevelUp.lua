@@ -407,7 +407,7 @@ local function queueBookScan()
   C_Timer.After(1, function()
     bookQueued = false
     local ok, err = pcall(scanBook)
-    if not ok and FM.debug then print("|cffff5555ForeverMetrics spellbook scan error|r", err) end
+    if not ok then FM:Err("spellbook scan", err) end
   end)
 end
 
@@ -953,7 +953,7 @@ function H.TRAINER_UPDATE() queueScan() end
 
 ev:SetScript("OnEvent", function(_, event, ...)
   local ok, err = pcall(H[event], ...)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics level-up error|r", event, err) end
+  if not ok then FM:Err("level-up", event, err) end
 end)
 for event in pairs(H) do pcall(ev.RegisterEvent, ev, event) end
 

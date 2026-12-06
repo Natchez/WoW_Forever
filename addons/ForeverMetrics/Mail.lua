@@ -321,7 +321,7 @@ function H.FRIENDLIST_UPDATE() if panel and panel:IsShown() then FM:RefreshMailC
 ev:SetScript("OnEvent", function(_, event, ...)
   if not FM:Char() then return end
   local ok, err = pcall(H[event], ...)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics mail error|r", event, err) end
+  if not ok then FM:Err("mail", event, err) end
 end)
 for event in pairs(H) do pcall(ev.RegisterEvent, ev, event) end
 

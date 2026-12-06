@@ -440,7 +440,7 @@ end
 ev:SetScript("OnEvent", function(_, event, ...)
   if event ~= "PLAYER_LOGIN" and not pill then return end
   local ok, err = pcall(H[event], ...)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics pill error|r", event, err) end
+  if not ok then FM:Err("pill", event, err) end
 end)
 for event in pairs(H) do pcall(ev.RegisterEvent, ev, event) end
 

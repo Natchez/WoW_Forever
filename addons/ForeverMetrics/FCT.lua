@@ -328,7 +328,7 @@ function H.CHAT_MSG_SKILL(msg) msg = safe(msg); if msg then onSkill(msg) end end
 ev:SetScript("OnEvent", function(_, event, ...)
   if event ~= "PLAYER_LOGIN" and not anchor then return end
   local ok, err = pcall(H[event], ...)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics fct error|r", event, err) end
+  if not ok then FM:Err("fct", event, err) end
 end)
 for event in pairs(H) do pcall(ev.RegisterEvent, ev, event) end
 

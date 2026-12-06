@@ -381,7 +381,7 @@ local ev = CreateFrame("Frame")
 ev:SetScript("OnEvent", function(_, event, name)
   if event == "ADDON_LOADED" and name ~= "Blizzard_TalentUI" then return end
   local ok, err = pcall(attach)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics talents error|r", err) end
+  if not ok then FM:Err("talents", err) end
 end)
 pcall(ev.RegisterEvent, ev, "ADDON_LOADED")
 pcall(ev.RegisterEvent, ev, "PLAYER_LOGIN")

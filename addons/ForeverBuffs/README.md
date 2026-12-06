@@ -1,4 +1,4 @@
-# Forever Buffs (v0.1.1)
+# Forever Buffs (v0.1.2)
 
 A small row of icons for the self-buffs you should have up but don't. It stays hidden when nothing is missing. Click an icon to cast that buff.
 
@@ -56,3 +56,6 @@ Settings and position are saved for your whole account in `ForeverBuffsDB`.
 - Rogue poison detection looks for "Poison" in the item name, so it only works in English.
 - No reminders for buffs cast on others, food buffs, or pets.
 - Changes made in combat (for example a buff falling off) show up once combat ends.
+
+## Error log (v0.1.2)
+Errors Forever Buffs catches are saved to `ForeverBuffsDB.errors` (the last 40), so an uploaded `ForeverBuffs.lua` shows what failed. `/fb debug` still prints them as they happen.

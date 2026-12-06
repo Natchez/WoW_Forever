@@ -113,7 +113,7 @@ local function build()
     if acc < 0.05 then return end
     acc = 0
     local ok, err = pcall(update)
-    if not ok and FM.debug then print("|cffff5555ForeverMetrics map error|r", err) end
+    if not ok then FM:Err("map", err) end
   end)
   map:HookScript("OnHide", function() if label then label:Hide() end; lastText = nil end)
   FM:OnSetting("mapLevels", function() lastText = nil; pcall(update) end)
@@ -123,7 +123,7 @@ local ev = CreateFrame("Frame")
 ev:SetScript("OnEvent", function(_, event, name)
   if event == "ADDON_LOADED" and name ~= "Blizzard_WorldMap" then return end
   local ok, err = pcall(build)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics map error|r", err) end
+  if not ok then FM:Err("map", err) end
 end)
 pcall(ev.RegisterEvent, ev, "PLAYER_LOGIN")
 pcall(ev.RegisterEvent, ev, "ADDON_LOADED")

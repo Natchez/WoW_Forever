@@ -1,4 +1,4 @@
-# Forever Metrics (v0.17.20)
+# Forever Metrics (v0.17.21)
 
 A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity feed and stats for every character, and you can swap between characters or view totals for your whole account.
 
@@ -18,6 +18,7 @@ A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity
 - `/fm feed test` shows a sample entry and prints whether the feed is on, visible, and on screen. `/fm feed reset` puts it back in its default spot.
 - `/fm move` unlocks the feed for dragging without Edit Mode (run it again to lock)
 - `/fm gold` lists every character's gold and the total.
+- `/fm errors` lists the last 10 saved errors; `/fm errors clear` empties the log.
 - `/fm farm` prints this character's farming stats per mob: kills, coin and vendor value per kill, cloth per kill and value per hour. The full list is under Farming in the `/fm` window.
 - `/fm stats test` (temporary, v0.17.13) prints which stats pane this client uses, whether addons can add rows to it, and what each stat function returns (hit, weapon skill, armor, spell power, item level...). Run it with the character window open and a mob targeted.
 - `/fm minimap test` (temporary, v0.17.3) lists every minimap tracking option the game offers addons, to check whether Forever can track vendors, repair and trainers on the minimap.
@@ -244,3 +245,10 @@ The Farming section of the `/fm` window has two tabs.
 
 It starts counting from v0.17.19. To compare two spots, farm each for about an hour. Coin in a group counts your share. Loot goes to the last mob you killed, so a mixed camp's loot can land on the wrong one of its mobs; compare camps rather than single mob types when they're mixed.
 
+## Error log (v0.17.21)
+Errors are saved to the saved file (`ForeverMetricsDB.errors`, the last 60; a repeat adds to a count instead of a new line), so uploading `ForeverMetrics.lua` shows what failed without anyone having to catch it in chat. It saves:
+- errors the addon catches itself (each feature's event handlers, tooltips, the stats pane, mail, threat and so on);
+- uncaught Lua errors from any Forever addon's files (Forever Metrics, Forever Professions, Forever Buffs);
+- Blizzard's "blocked from an action only available to the Blizzard UI" popups for any Forever addon, with what was blocked.
+
+`/fm errors` lists the last 10 in chat, `/fm errors clear` empties the log. `/fm debug` still prints errors as they happen.

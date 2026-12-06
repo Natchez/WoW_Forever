@@ -300,7 +300,7 @@ local function build()
   C_Timer.NewTicker(0.5, function()
     if meter:IsShown() or UnitAffectingCombat("player") then
       local ok, err = pcall(update)
-      if not ok and FM.debug then print("|cffff5555ForeverMetrics threat error|r", err) end
+      if not ok then FM:Err("threat", err) end
     end
   end)
 end
@@ -319,12 +319,12 @@ local ev = CreateFrame("Frame")
 ev:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_LOGIN" then
     local ok, err = pcall(build)
-    if not ok and FM.debug then print("|cffff5555ForeverMetrics threat error|r", err) end
+    if not ok then FM:Err("threat", err) end
     return
   end
   if event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_TARGET_CHANGED" then warned = false end
   local ok, err = pcall(update)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics threat error|r", event, err) end
+  if not ok then FM:Err("threat", event, err) end
 end)
 for _, e in ipairs({ "PLAYER_LOGIN", "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE", "PLAYER_TARGET_CHANGED",
                      "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "UNIT_PET" }) do

@@ -173,7 +173,7 @@ end
 local function onItem(tip, data)
   if not FP:Char() or not tip or not tip.AddLine then return end
   local ok, err = pcall(annotate, tip, itemFromTooltip(tip, data))
-  if not ok then FP:Debug("tooltip", err) end
+  if not ok then FP:Err("tooltip", err) end
 end
 
 local function onCleared(tip) tip.__fpDone, tip.__fpItem = nil, nil end

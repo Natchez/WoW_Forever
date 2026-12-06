@@ -169,7 +169,7 @@ local function scanRecipes(which)
     ok, res = pcall(scanTradeSkills)
     if ok and not res then ok, res = pcall(scanModern) end
   end
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics profession scan error|r", res) end
+  if not ok then FM:Err("profession scan", res) end
 end
 
 ---------------------------------------------------------------------------
@@ -255,7 +255,7 @@ local function queueBags()
   C_Timer.After(2, function()
     bagQueued = false
     local ok, err = pcall(scanBags)
-    if not ok and FM.debug then print("|cffff5555ForeverMetrics bag scan error|r", err) end
+    if not ok then FM:Err("bag scan", err) end
   end)
 end
 
@@ -280,6 +280,6 @@ function H.PLAYERBANKSLOTS_CHANGED() if bankOpen then pcall(scanBank) end end
 ev:SetScript("OnEvent", function(_, event, ...)
   if event ~= "PLAYER_LOGIN" and not FM:Char() then return end
   local ok, err = pcall(H[event], ...)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics professions error|r", event, err) end
+  if not ok then FM:Err("professions", event, err) end
 end)
 for event in pairs(H) do pcall(ev.RegisterEvent, ev, event) end

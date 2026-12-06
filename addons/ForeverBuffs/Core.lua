@@ -45,10 +45,41 @@ function FB:Debug(...)
   if FB.debug then print("|cff888888Forever Buffs:|r", ...) end
 end
 
--- pcall that reports in debug mode
+
+-- Error log: saved to ForeverBuffsDB.errors (newest last, up to 40; a repeat bumps a
+-- count) so an uploaded saved file shows what failed.
+local function saveError(where, ...)
+  pcall(function(...)
+    local parts = {}
+    for i = 1, select("#", ...) do
+      local v = select(i, ...)
+      if issecretvalue and issecretvalue(v) then v = "<secret>" end
+      parts[#parts + 1] = tostring(v)
+    end
+    local err = table.concat(parts, " "):sub(1, 400)
+    local db = ForeverBuffsDB
+    if type(db) ~= "table" then return end
+    db.errors = db.errors or {}
+    local list = db.errors
+    for i = #list, math.max(1, #list - 20), -1 do
+      local o = list[i]
+      if o.where == where and o.err == err then o.n, o.last = (o.n or 1) + 1, time(); return end
+    end
+    list[#list + 1] = { t = time(), where = tostring(where), err = err, v = ((C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata)("ForeverBuffs", "Version")), n = 1 }
+    while #list > 40 do table.remove(list, 1) end
+  end, ...)
+end
+
+-- An error: saved to the log, printed with /fb debug on
+function FB:Err(where, ...)
+  saveError(where, ...)
+  if FB.debug then print("|cffff5555Forever Buffs error|r", where, ...) end
+end
+
+-- pcall that saves errors (and prints them in debug mode)
 function FB:Try(label, fn, ...)
   local ok, err = pcall(fn, ...)
-  if not ok and FB.debug then print("|cffff5555Forever Buffs error|r", label, err) end
+  if not ok then FB:Err(label, err) end
   return ok
 end
 
@@ -504,7 +535,7 @@ function FB:Refresh()
   FB.pending = false
   local ok, list, nextCheck = pcall(FB.Evaluate, FB)
   if not ok then
-    if FB.debug then print("|cffff5555Forever Buffs error|r evaluate", list) end
+    FB:Err("evaluate", list)
     return
   end
   FB.list, FB.nextCheck = list, nextCheck
@@ -599,7 +630,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
   local fn = H[event]
   if not fn then return end
   local ok, err = pcall(fn, ...)
-  if not ok and FB.debug then print("|cffff5555Forever Buffs error|r", event, err) end
+  if not ok then FB:Err(event, err) end
 end)
 
 for event in pairs(H) do

@@ -123,7 +123,7 @@ end
 
 local function try(fn, tip)
   local ok, err = pcall(fn, tip)
-  if not ok and FM.debug then print("|cffff5555ForeverMetrics gathering tooltip|r", err) end
+  if not ok then FM:Err("gathering tooltip", err) end
 end
 
 local T = TooltipDataProcessor and Enum and Enum.TooltipDataType

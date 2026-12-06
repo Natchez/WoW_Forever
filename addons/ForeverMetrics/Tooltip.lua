@@ -92,7 +92,7 @@ local function onItem(tooltip)
   local ratios = MELEE[CLASS]
   if not ratios then return end
   local ok, melee, ranged, str, agi = pcall(scan, tooltip)
-  if not ok then return end
+  if not ok then FM:Err("AP tooltip", melee); return end
   local added = false
 
   if melee > 0 then
@@ -169,7 +169,7 @@ local TOOLTIPS = { GameTooltip, ItemRefTooltip, ShoppingTooltip1, ShoppingToolti
 
 if TooltipDataProcessor and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItem)
-  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt) pcall(onCrate, tt) end)
+  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt) local ok, err = pcall(onCrate, tt); if not ok then FM:Err("crate tooltip", err) end end)
   for _, tt in ipairs(TOOLTIPS) do
     if tt and tt.HookScript then tt:HookScript("OnTooltipCleared", clear) end
   end
@@ -178,7 +178,7 @@ else
     if tt and tt.HookScript then
       if tt:HasScript("OnTooltipSetItem") then
         tt:HookScript("OnTooltipSetItem", onItem)
-        tt:HookScript("OnTooltipSetItem", function(t) pcall(onCrate, t) end)
+        tt:HookScript("OnTooltipSetItem", function(t) local ok, err = pcall(onCrate, t); if not ok then FM:Err("crate tooltip", err) end end)
       end
       tt:HookScript("OnTooltipCleared", clear)
     end

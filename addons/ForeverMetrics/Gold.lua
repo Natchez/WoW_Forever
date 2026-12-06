@@ -52,7 +52,8 @@ local function hook(frame)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(MONEY or "Gold")
       end
-      pcall(addLines, GameTooltip)
+      local ok, err = pcall(addLines, GameTooltip)
+      if not ok then FM:Err("gold tooltip", err) end
     end)
     frame:HookScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
   end

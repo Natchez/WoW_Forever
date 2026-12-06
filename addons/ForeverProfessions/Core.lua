@@ -36,10 +36,40 @@ end
 function FP:Say(msg) print("|cffe8c27aForever Professions|r " .. msg) end
 function FP:Debug(...) if self.debug then print("|cffff5555ForeverProfessions|r", ...) end end
 
--- Runs fn in pcall; errors print only with /fp debug on.
+-- Error log: saved to ForeverProfessionsDB.errors (newest last, up to 40; a repeat bumps a
+-- count) so an uploaded saved file shows what failed.
+local function saveError(where, ...)
+  pcall(function(...)
+    local parts = {}
+    for i = 1, select("#", ...) do
+      local v = select(i, ...)
+      if issecretvalue and issecretvalue(v) then v = "<secret>" end
+      parts[#parts + 1] = tostring(v)
+    end
+    local err = table.concat(parts, " "):sub(1, 400)
+    local db = ForeverProfessionsDB
+    if type(db) ~= "table" then return end
+    db.errors = db.errors or {}
+    local list = db.errors
+    for i = #list, math.max(1, #list - 20), -1 do
+      local o = list[i]
+      if o.where == where and o.err == err then o.n, o.last = (o.n or 1) + 1, time(); return end
+    end
+    list[#list + 1] = { t = time(), where = tostring(where), err = err, v = FP.VERSION, n = 1 }
+    while #list > 40 do table.remove(list, 1) end
+  end, ...)
+end
+
+-- An error: saved to the log, printed with /fp debug on
+function FP:Err(where, ...)
+  saveError(where, ...)
+  self:Debug(where, ...)
+end
+
+-- Runs fn in pcall; errors are saved, and print with /fp debug on.
 function FP:Try(label, fn, ...)
   local ok, err = pcall(fn, ...)
-  if not ok then self:Debug(label, err) end
+  if not ok then self:Err(label, err) end
   return ok, err
 end
 
@@ -205,7 +235,7 @@ end
 frame:SetScript("OnEvent", function(_, event, ...)
   for _, fn in ipairs(handlers[event] or {}) do
     local ok, err = pcall(fn, ...)
-    if not ok then FP:Debug(event, err) end
+    if not ok then FP:Err(event, err) end
   end
 end)
 

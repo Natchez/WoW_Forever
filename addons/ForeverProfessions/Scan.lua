@@ -264,7 +264,7 @@ local function scanSoon(which)
     if which == "craft" then FP:Try("craft scan", scanCrafts)
     else
       local ok, res = pcall(scanTradeSkills)
-      if not ok then FP:Debug("trade scan", res) end
+      if not ok then FP:Err("trade scan", res) end
       if not (ok and res) then FP:Try("profession scan", scanModern) end
     end
   end)

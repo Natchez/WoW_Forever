@@ -11,8 +11,8 @@
 -- No damage text: Forever forbids addons from registering
 -- COMBAT_LOG_EVENT_UNFILTERED (it triggers the "blocked from an action only
 -- available to the Blizzard UI" popup, which pcall can't catch). Damage
--- numbers are left to Blizzard's own combat text, whose settings are on the
--- "Blizzard" tab of the Combat Text options.
+-- numbers are left to Blizzard's own combat text (its options page here was
+-- removed in 0.17.22: those game settings did nothing on Forever).
 
 local ADDON, ns = ...
 local FM = ns.FM

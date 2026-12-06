@@ -60,11 +60,11 @@ local function hook(frame)
 end
 
 local ev = CreateFrame("Frame")
-ev:SetScript("OnEvent", function()
+ev:SetScript("OnEvent", FM:Wrap("gold", function()
   hook(MainMenuBarBackpackButton)
   hook(ContainerFrame1MoneyFrame)
   hook(ContainerFrameCombinedBags and ContainerFrameCombinedBags.MoneyFrame)
-end)
+end))
 pcall(ev.RegisterEvent, ev, "PLAYER_LOGIN")
 
 function FM:GoldCommand()

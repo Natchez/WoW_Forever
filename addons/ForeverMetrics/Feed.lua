@@ -260,8 +260,11 @@ end
 
 -- Build after login, once SavedVariables are loaded
 local loader = CreateFrame("Frame")
-loader:RegisterEvent("PLAYER_LOGIN")
-loader:SetScript("OnEvent", function() build() end)
+pcall(loader.RegisterEvent, loader, "PLAYER_LOGIN")
+loader:SetScript("OnEvent", function()
+  local ok, err = pcall(build)
+  if not ok then FM:Err("feed", "build", err) end
+end)
 
 ---------------------------------------------------------------------------
 -- Slash helpers (called from Core's /fm handler)

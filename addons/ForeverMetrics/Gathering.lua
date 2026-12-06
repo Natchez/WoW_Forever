@@ -136,16 +136,17 @@ if T and T.Object then
   TooltipDataProcessor.AddTooltipPostCall(T.Object, function(tip) try(onObject, tip) end)
 end
 -- clients without an Object tooltip type: check any tooltip that isn't a unit or item
-GameTooltip:HookScript("OnShow", function(tip)
-  if tip.__fmGather then return end
-  local hasUnit = tip.GetUnit and select(2, tip:GetUnit())
-  local hasItem = tip.GetItem and select(2, tip:GetItem())
-  if not hasUnit and not hasItem then try(onObject, tip) end
-end)
+local function onShowObject(tip)
+  if tip.__fmGather or not FM:GetSetting("skinTip") then return end
+  local hasUnit = tip.GetUnit and safe(select(2, tip:GetUnit()))
+  local hasItem = tip.GetItem and safe(select(2, tip:GetItem()))
+  if not hasUnit and not hasItem then onObject(tip) end
+end
+GameTooltip:HookScript("OnShow", function(tip) try(onShowObject, tip) end)
 GameTooltip:HookScript("OnTooltipCleared", function(tip) tip.__fmGather = nil end)
 
 local ev = CreateFrame("Frame")
-ev:SetScript("OnEvent", function() pcall(readRanks) end)
+ev:SetScript("OnEvent", FM:Wrap("gathering ranks", function() readRanks() end))
 for _, e in ipairs({ "PLAYER_LOGIN", "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL" }) do pcall(ev.RegisterEvent, ev, e) end
 
 -- for the stand-in test

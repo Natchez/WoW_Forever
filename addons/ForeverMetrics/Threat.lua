@@ -315,6 +315,16 @@ function FM:ThreatMove()
   update()
 end
 
+-- /fm threat [move]. The test and watch probes were removed in 0.17.22.
+function FM:ThreatCommand(rest)
+  rest = (rest or ""):lower()
+  if rest == "move" then
+    FM:ThreatMove()
+  else
+    print("|cffe8c27aForever Metrics|r /fm threat move unlocks the threat meter for dragging (Edit Mode works too). Its options are under Options > Threat Meter.")
+  end
+end
+
 local ev = CreateFrame("Frame")
 ev:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_LOGIN" then

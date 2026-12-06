@@ -55,33 +55,50 @@ end
 
 local selling
 
+local function stopSelling()
+  if selling then selling:Cancel(); selling = nil end
+end
+
+local function merchantOpen() return MerchantFrame and MerchantFrame:IsShown() end
+
+-- Started only from MERCHANT_SHOW. Greys are collected first, then sold a
+-- few per tick so the server keeps up. It stops at once if the merchant
+-- closes, a sale errors, or a slot no longer holds the grey item it had
+-- (bags moved), so it can never use or equip anything else.
 local function sellJunk()
   if selling then return end
-  -- Collect grey items first, then sell a few per tick so the server keeps up
   local queue, total = {}, 0
   for bag = 0, NUM_BAGS do
     for slot = 1, numSlots(bag) do
       local quality, count, locked, noValue, link = slotInfo(bag, slot)
-      if quality == 0 and not locked and not noValue then
-        queue[#queue + 1] = { bag, slot }
-        total = total + sellPrice(link) * (count or 1)
+      if quality == 0 and not locked and not noValue and link then
+        queue[#queue + 1] = { bag, slot, link }
+        total = total + (tonumber(sellPrice(link)) or 0) * (count or 1)
       end
     end
   end
   if #queue == 0 then return end
   local i, n = 0, #queue
-  selling = C_Timer.NewTicker(0.15, function(t)
-    if not (MerchantFrame and MerchantFrame:IsShown()) then t:Cancel(); selling = nil; return end
-    for _ = 1, 4 do
-      i = i + 1
-      local q = queue[i]
-      if not q then
-        t:Cancel(); selling = nil
-        say(("sold %d grey %s for %s."):format(n, n == 1 and "item" or "items", money(total)))
-        return
+  selling = C_Timer.NewTicker(0.15, function()
+    local ok, err = pcall(function()
+      if not merchantOpen() then stopSelling(); return end
+      for _ = 1, 4 do
+        i = i + 1
+        local q = queue[i]
+        if not q then
+          stopSelling()
+          say(("sold %d grey %s for %s."):format(n, n == 1 and "item" or "items", money(total)))
+          return
+        end
+        local quality, _, locked, _, link = slotInfo(q[1], q[2])
+        if quality ~= 0 or link ~= q[3] then stopSelling(); return end -- bags changed
+        if not locked then
+          local used, uerr = pcall(useItem, q[1], q[2])
+          if not used then stopSelling(); FM:Err("sell junk", uerr); return end
+        end
       end
-      pcall(useItem, q[1], q[2])
-    end
+    end)
+    if not ok then stopSelling(); FM:Err("sell junk", err) end
   end)
 end
 
@@ -122,6 +139,7 @@ local function applyChatBg()
   if not FCF_SetWindowAlpha then return end
   local hide = FM:GetSetting("hideChatBg")
   local db = FM:DB()
+  if not hide and not (db.chatAlpha and next(db.chatAlpha)) then return end -- nothing to restore
   db.chatAlpha = db.chatAlpha or {}
   for i = 1, (NUM_CHAT_WINDOWS or 10) do
     local cf = _G["ChatFrame" .. i]
@@ -155,6 +173,8 @@ local CHAT_GLOBAL_BUTTONS = {
 }
 
 local hookedChat = {}
+local chatButtonsHidden = false -- we've hidden them this session
+local chatButtonsPending = false -- a change waits for the end of combat
 
 local function setMouse(f, on)
   if InCombatLockdown() then return end
@@ -182,9 +202,13 @@ local function chatButtonFrames()
 end
 
 local function applyChatButtons()
-  local hide = FM:GetSetting("hideChatButtons")
+  local hide = FM:GetSetting("hideChatButtons") and true or false
+  if not hide and not chatButtonsHidden then return end -- never touched: leave them alone
+  if InCombatLockdown() then chatButtonsPending = true; return end -- after the fight
+  chatButtonsPending = false
+  chatButtonsHidden = hide
   for _, f in ipairs(chatButtonFrames()) do
-    if not hookedChat[f] then
+    if hide and not hookedChat[f] then
       hookedChat[f] = true
       -- chat fades its buttons back in on hover; keep them invisible
       hooksecurefunc(f, "SetAlpha", function(self, a)
@@ -290,58 +314,12 @@ local function applyChatIdle()
         if not ok then FM:Err("chat", err) end
       end)
     end
-  else
-    if idle.ticker then idle.ticker:Cancel(); idle.ticker = nil end
+  elseif idle.ticker then
+    idle.ticker:Cancel(); idle.ticker = nil
     idle.alpha = 1
     for _, f in ipairs(idle.frames) do setIdleAlpha(f, 1) end
     -- buttons the other toggle hides go back to hidden
     pcall(applyChatButtons)
-  end
-end
-
----------------------------------------------------------------------------
--- Unit frames: after the health/mana text settings change, redraw the text
--- on Blizzard's bars so it updates without a /reload. Covers Classic frame
--- names and the modern ones.
----------------------------------------------------------------------------
-
-local function statusBars()
-  local list = {}
-  for _, name in ipairs({ "PlayerFrameHealthBar", "PlayerFrameManaBar", "TargetFrameHealthBar", "TargetFrameManaBar",
-                          "PetFrameHealthBar", "PetFrameManaBar", "FocusFrameHealthBar", "FocusFrameManaBar" }) do
-    if _G[name] then list[#list + 1] = _G[name] end
-  end
-  for i = 1, 4 do
-    for _, part in ipairs({ "HealthBar", "ManaBar" }) do
-      local b = _G["PartyMemberFrame" .. i .. part]
-      if b then list[#list + 1] = b end
-    end
-  end
-  -- Modern frames keep their bars deeper inside the frame
-  local function dig(root, ...)
-    local f = root
-    for _, k in ipairs({ ... }) do f = f and f[k] end
-    if f then list[#list + 1] = f end
-  end
-  local pm = PlayerFrame and PlayerFrame.PlayerFrameContent and PlayerFrame.PlayerFrameContent.PlayerFrameContentMain
-  if pm then
-    dig(pm, "HealthBarsContainer", "HealthBar")
-    dig(pm, "ManaBarArea", "ManaBar")
-  end
-  for _, tf in ipairs({ TargetFrame, FocusFrame }) do
-    local tm = tf and tf.TargetFrameContent and tf.TargetFrameContent.TargetFrameContentMain
-    if tm then
-      dig(tm, "HealthBarsContainer", "HealthBar")
-      dig(tm, "ManaBar")
-    end
-  end
-  return list
-end
-
-local function refreshStatusText()
-  for _, bar in ipairs(statusBars()) do
-    if bar.UpdateTextString then pcall(bar.UpdateTextString, bar)
-    elseif TextStatusBar_UpdateTextString then pcall(TextStatusBar_UpdateTextString, bar) end
   end
 end
 
@@ -358,18 +336,18 @@ function H.PLAYER_LOGIN()
   FM:OnSetting("hideChatBg", function() pcall(applyChatBg) end)
   FM:OnSetting("hideChatIdle", function() pcall(applyChatIdle) end)
   FM:OnSetting("hideChatButtons", function() pcall(applyChatButtons) end)
-  for _, key in ipairs({ "ufStatusText", "ufStatusDisplay", "ufStatusPercent" }) do
-    FM:OnSetting(key, function() C_Timer.After(0.1, function() pcall(refreshStatusText) end) end)
-  end
   -- new chat windows (and ones that were closed) get the same treatment
   if FCF_OpenNewWindow then
-    hooksecurefunc("FCF_OpenNewWindow", function() C_Timer.After(0.2, function() pcall(applyChatBg); pcall(applyChatButtons); pcall(applyChatIdle) end) end)
+    hooksecurefunc("FCF_OpenNewWindow", function()
+      if not (FM:GetSetting("hideChatBg") or FM:GetSetting("hideChatButtons") or FM:GetSetting("hideChatIdle")) then return end
+      C_Timer.After(0.2, function() pcall(applyChatBg); pcall(applyChatButtons); pcall(applyChatIdle) end)
+    end)
   end
 end
 
 function H.PLAYER_REGEN_ENABLED()
   -- mouse changes skipped during combat get finished afterwards
-  if FM:GetSetting("hideChatButtons") then pcall(applyChatButtons) end
+  if chatButtonsPending then pcall(applyChatButtons) end
 end
 
 function H.MERCHANT_SHOW()
@@ -377,20 +355,20 @@ function H.MERCHANT_SHOW()
   if FM:GetSetting("sellJunk") then sellJunk() end
 end
 
-function H.MERCHANT_CLOSED()
-  if selling then selling:Cancel(); selling = nil end
-end
+function H.MERCHANT_CLOSED() stopSelling() end
 
 function H.LOOT_READY()
   if FM:GetSetting("fastLoot") then fastLoot() end
 end
 H.LOOT_OPENED = H.LOOT_READY -- older clients without LOOT_READY
 
+-- CancelDuel() alone: the game then sends DUEL_FINISHED, and Blizzard's own
+-- UI closes its duel popup. We never touch the popup (that taints it).
 function H.DUEL_REQUESTED(who)
-  if not FM:GetSetting("declineDuels") then return end
+  if not FM:GetSetting("declineDuels") or not CancelDuel then return end
   CancelDuel()
-  if StaticPopup_Hide then StaticPopup_Hide("DUEL_REQUESTED") end
-  say(("declined a duel from %s."):format(who or "someone"))
+  if issecretvalue and issecretvalue(who) then who = nil end
+  say(("declined a duel from %s."):format(type(who) == "string" and who or "someone"))
 end
 
 ev:SetScript("OnEvent", function(_, event, ...)

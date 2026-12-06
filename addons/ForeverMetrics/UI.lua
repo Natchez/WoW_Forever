@@ -555,8 +555,7 @@ local NOTES = {
   levelup = "Visit your class trainer once so level-ups can list your new skills. /fm levelup test previews it.",
   duo     = "Pairing is automatic when you share a guild or group. /fm duo lists partners and commands.",
   fct     = "Gains rise above your character. Move them in Edit Mode, or /fm fct move. /fm fct test shows samples.",
-  fctBlizz = "These are WoW's own combat text settings, saved by the game. Options this client doesn't have are hidden. They can't be changed in combat.",
-  unitframes = "These are WoW's own unit frame settings, saved by the game. Options this client doesn't have are hidden. They can't be changed in combat. If the text doesn't update right away, type /reload.",
+  unitframes = "These are WoW's own unit frame settings, saved by the game. Options this client doesn't have are hidden. They can't be changed in combat. Changes to the health and mana text take effect on /reload if the frames don't update on their own.",
   tooltip = "Uses base ratios before talents and buffs. Conditional AP (vs Undead, feral forms) is skipped.",
   chat    = "The background option uses WoW's own chat opacity setting, so turning it off restores what you had. Hidden buttons stay hidden even when chat fades in on hover; the tabs always stay.",
   threat  = "Shows in combat with a hostile target: you, your pet and your party, highest threat first. A gold edge marks who has aggro; [T] and [H] mark the group's tank and healer when roles are set. The warning shows as a banner and a [T] line in the feed, once each time you climb past it.",
@@ -588,9 +587,7 @@ local function buildSections()
         { label = "XP Pill", kind = "options", group = "pill" },
         { label = "Feed", kind = "options", group = "feed" },
         { label = "Level Up", kind = "options", group = "levelup" } } },
-    { key = "combattext", label = "Combat Text", tabs = {
-        { label = "Floating gains", kind = "options", group = "fct" },
-        { label = "Blizzard", kind = "options", group = "fctBlizz" } } },
+    { key = "floatingtext", label = "Floating Text", tabs = { { kind = "options", group = "fct" } } },
     { key = "threat", label = "Threat Meter", tabs = { { kind = "options", group = "threat" } } },
     { key = "minimap", label = "Minimap", tabs = { { kind = "options", group = "minimap" } } },
     { key = "unitframes", label = "Unit Frames", tabs = { { kind = "options", group = "unitframes" } } },
@@ -942,7 +939,13 @@ local function updateHint(tab)
   hint:SetText(table.concat(parts, "   "))
 end
 
+local refreshNow -- below; refresh() runs it with errors going to the saved log
 local function refresh()
+  local ok, err = pcall(refreshNow)
+  if not ok then FM:Err("ui", err) end
+end
+
+refreshNow = function()
   if not win or not win:IsShown() then return end
   local s, tab = curSection(), curTab()
 
@@ -982,7 +985,12 @@ local function refresh()
     renderOptions(tab.group)
   else
     textScroll:Show()
-    text:SetText(tab.render(tab.char and viewChars() or nil) or "")
+    local ok, out = pcall(tab.render, tab.char and viewChars() or nil)
+    if not ok then
+      FM:Err("ui render", s.label, out)
+      out = "|cffff5555This page hit an error.|r /fm errors shows it; please send your saved file."
+    end
+    text:SetText(type(out) == "string" and out or "")
     textChild:SetHeight(text:GetStringHeight() + 20)
   end
   updateHint(tab)

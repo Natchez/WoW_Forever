@@ -296,8 +296,8 @@ local function hookFrames()
   if hooked or not _G.SendMailFrame then return end
   hooked = true
   build()
-  _G.SendMailFrame:HookScript("OnShow", function() FM:RefreshMailContacts() end)
-  _G.SendMailFrame:HookScript("OnHide", function() if panel then panel:Hide() end end)
+  _G.SendMailFrame:HookScript("OnShow", FM:Wrap("mail", function() FM:RefreshMailContacts() end))
+  _G.SendMailFrame:HookScript("OnHide", FM:Wrap("mail", function() if panel then panel:Hide() end end))
 end
 
 local ev = CreateFrame("Frame")

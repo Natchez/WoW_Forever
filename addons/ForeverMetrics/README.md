@@ -1,6 +1,24 @@
-# Forever Metrics (v0.17.21)
+# Forever Metrics (v0.17.22)
 
 A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity feed and stats for every character, and you can swap between characters or view totals for your whole account.
+
+## What changed in 0.17.22 (hardening and trimming)
+One of us kept having to turn the addon off, most likely because of Blizzard's "blocked from an action only available to the Blizzard UI" popups. This release takes out the riskiest parts and makes the rest fail quietly into the error log.
+
+**Removed:**
+- **Character stats pane rows** (Options > Character, `/fm stats`): they hooked into Blizzard's character pane, the top suspect for those popups, and the rows never showed up in game anyway.
+- **Blizzard combat text options** (the "Blizzard" tab under Combat Text): those game settings did nothing on Forever. The page is now just **Floating Text**.
+- **Test probes:** `/fm minimap test`, `/fm threat test` and `/fm threat watch`. `/fm threat move` still works.
+- **Decline duels** no longer closes Blizzard's duel popup itself (that tainted it); it declines with the game's own decline, which closes the popup on its own.
+- **Unit Frames** options no longer redraw Blizzard's health and mana text; if a change doesn't show, `/reload`.
+
+**Hardened:**
+- With "Hide Blizzard's XP bar" off (the default), Blizzard's XP bar is never touched. With it on, nothing changes on Blizzard's frames during combat; it waits for the fight to end.
+- The chat tweaks don't touch the chat windows at all unless they're turned on.
+- Sell junk checks each slot still holds the same grey item before selling it, and stops at once if the merchant closes or anything goes wrong.
+- More entry points (the feed, tooltips, gathering tooltips, mail, talent planner buttons, the window, `/fm` commands and settings) now save their errors to the error log instead of showing Lua errors.
+
+Old settings from removed features stay in your saved file, unused.
 
 ## Install
 1. Exit WoW.
@@ -20,9 +38,7 @@ A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity
 - `/fm gold` lists every character's gold and the total.
 - `/fm errors` lists the last 10 saved errors; `/fm errors clear` empties the log.
 - `/fm farm` prints this character's farming stats per mob: kills, coin and vendor value per kill, cloth per kill and value per hour. The full list is under Farming in the `/fm` window.
-- `/fm stats test` (temporary, v0.17.13) prints which stats pane this client uses, whether addons can add rows to it, and what each stat function returns (hit, weapon skill, armor, spell power, item level...). Run it with the character window open and a mob targeted.
-- `/fm minimap test` (temporary, v0.17.3) lists every minimap tracking option the game offers addons, to check whether Forever can track vendors, repair and trainers on the minimap.
-- `/fm threat test` (temporary, v0.16.9) prints what the game's threat functions return for your target, for you, your pet and your party, and marks any value the game hides from addons as SECRET. `/fm threat watch` (from v0.16.10) puts one compact line in the on-screen feed whenever threat changes while you fight, like `[T] Kolkar Wrangler: Kil'hala 100% tank · You 72% · Lindabelcher secret`, and a count of threat events after each fight. These lines aren't saved to your activity history. With the feed turned off they go to chat. This is to check whether a threat meter can work on Forever.
+- `/fm threat move` unlocks the threat meter for dragging (run it again to lock).
 
 ## The window (redesigned in v0.9.0)
 `/fm` opens a larger window with a side menu on the left. Some sections have tabs along the top.
@@ -41,12 +57,15 @@ A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity
 - **Duo:** Partner (scoreboard and highlights) and Options tabs.
 - **Options:**
   - **Interface:** tabs for XP Pill, Feed, and Level Up
+  - **Floating Text**
+  - **Threat Meter**
+  - **Minimap**
   - **Unit Frames**
   - **Tooltips**
   - **Chat**
   - **Quality of Life**
 
-The window title shows the installed version, like "Forever Metrics v0.17.19", and so does the "loaded" line in chat at login.
+The window title shows the installed version, like "Forever Metrics v0.17.22", and so does the "loaded" line in chat at login.
 
 `<` and `>` at the top right switch characters (including "All Characters") on pages that show one character's data. `/fm settings` opens straight to the Options pages.
 
@@ -98,10 +117,8 @@ When you ding, a pop-up shows your new level, how long the last level took, your
 - **Checking the skill list:** `/fm levelup check` shows what each source can see and lists the skills for your current level and the next two. Run it with your class trainer open and it also prints the trainer's first few entries, which shows why a trainer read fails. If reading the trainer fails, a chat message says so once.
 - `/fm levelup test` previews it, and `/fm levelup` turns it on or off.
 
-## Combat text (new in v0.10.0)
-Options > **Combat Text** has two tabs.
-
-**Floating gains** is our own floating text. It rises above your character, one item at a time so nothing overlaps:
+## Floating text (new in v0.10.0)
+Options > **Floating Text** is our own floating text for gains. It rises above your character, one item at a time so nothing overlaps:
 - Money (+1g 20s), items looted with their icon (you choose the quality threshold), reputation (+25 Stormwind), skill-ups (+1 Mining (76)), and optionally XP
 - Quick gains, like several coins or kill XP plus quest XP, combine into one total
 - New lines come in at the bottom and push older ones up, with a gap between them. "Space between lines" sets the gap (v0.11.0).
@@ -109,14 +126,7 @@ Options > **Combat Text** has two tabs.
 - To move it, use Edit Mode (the "Forever Metrics Floating Text" box) or `/fm fct move`. `/fm fct reset` puts it back.
 - `/fm fct test` shows samples, and `/fm fct` turns it on or off.
 
-**Blizzard** has switches for WoW's own combat text:
-- Your damage numbers, DoT ticks, pet damage, healing, and damage number size
-- Incoming text on your character, and which way it scrolls
-- Dodge/parry/miss, resists, entering and leaving combat, spell alerts, low health warnings, resource gains, auras, combo points, reputation, and honor
-
-These are game settings, so WoW saves them itself. Options this client doesn't have are hidden, and they can't be changed in combat.
-
-**No damage text:** Forever blocks addons from reading the combat log, so floating gains don't show damage or spells. For damage numbers, use the Blizzard tab. (Spell cast and hit text was tried in v0.11 and removed in v0.12.0.)
+**No damage text:** Forever blocks addons from reading the combat log, so floating gains don't show damage or spells. (Spell cast and hit text was tried in v0.11 and removed in v0.12.0. The Blizzard combat text options were removed in v0.17.22: they did nothing on Forever.)
 
 ## Professions and inventory (new in v0.16.0)
 Forever Metrics now remembers, for each character, what the stats page needs to show your crafting:
@@ -133,7 +143,7 @@ Options > **Unit Frames** has switches for Blizzard's own player, target and par
 - **Show health and mana as a percent** (on clients that have this setting instead)
 - **Show target of target** and **Show your target's cast bar**
 
-These are game settings, so WoW saves them itself. Options this client doesn't have are hidden, and they can't be changed in combat. The text updates right away; if it doesn't, type `/reload`.
+These are game settings, so WoW saves them itself. Options this client doesn't have are hidden, and they can't be changed in combat. If the health and mana text doesn't change right away, it takes effect on `/reload`.
 
 ## Chat (new in v0.8.0)
 - **Hide chat buttons (keeps the tabs):** hides the chat menu, channel, voice, and social buttons, each chat window's scroll buttons and bar, and the combat log filter bar. The chat tabs stay visible. The buttons stay hidden even when chat fades in on hover, and turning the option off brings them back.
@@ -146,7 +156,6 @@ A small list of threat on your target, shown in combat with a hostile target and
 - **Warning:** when you don't have aggro and reach 90% (or the % you pick), a "PULLING AGGRO" banner shows mid-screen and a `[T]` line goes into the feed, with an optional sound. It shows once per climb and re-arms when you drop back down.
 - **Options > Threat Meter:** on/off, everyone or just you, the warning and its %, sound, hide when solo with no pet, and size.
 - **Moving it:** Edit Mode (it shows sample rows), or `/fm threat move` to unlock and lock it.
-- `/fm threat test` and `/fm threat watch` still print the raw numbers, for checking.
 
 ## Talent planner (new in v0.17.5)
 Try talent builds without spending a point. Open it with the **Plan** and **Plan lv 60** buttons beside Blizzard's talent window, or `/fm talents` (your level's points) and `/fm talents 60` (a full 51-point build).
@@ -165,10 +174,10 @@ These Leatrix-style toggles are all off by default, except mail contacts and zon
 - **Zone levels on the world map (new in v0.17.1, on by default):** hover a zone on a continent map, or open a zone's map, and its level range shows at the top, under the map's own zone name, like "Levels 10-20". The range is coloured against your level the way quests are: red or orange too high, yellow about right, green easy, grey far below. It uses the game's own zone levels when it has them, otherwise the standard Classic ranges, which Forever may have changed in places. Find them under Options > Quality of Life.
 - **Mail contacts (new in v0.16.7, on by default):** a list beside the Send Mail tab with the people you've mailed recently, everyone on your friends list (offline friends too, greyed; the game's own name suggestions only offer online ones), and your other characters on this realm. Click a name to fill in "To:". Right-click a recent name to forget it. Recent names are saved per realm, the last 15.
   - Full names (from v0.16.8): mail needs Forever's first and last name. Your current character's is read at login from your player frame. Any mail that goes through teaches the full name of that alt or friend. A name whose surname isn't known yet has a "…" after it; clicking fills in "First " so you can type the surname, and it's remembered from then on.
-- **Sell grey items at vendors:** sells your junk when you open a merchant and tells you what it earned.
+- **Sell grey items at vendors:** sells your junk when you open a merchant and tells you what it earned. It stops if you close the merchant or move your bags while it sells.
 - **Repair gear at vendors:** repairs everything with your own gold whenever the merchant can repair.
 - **Faster auto loot:** grabs all the loot at once. It follows your Auto Loot game setting and the key that flips it.
-- **Decline duel requests:** automatically declines duels.
+- **Decline duel requests:** automatically declines duels, using the game's own decline (from v0.17.22 it no longer closes Blizzard's popup itself; the game does).
 
 ## AP to stat tooltips (new in v0.6.0, formerly APtoStat)
 Item tooltips with Attack Power get an extra blue line showing what that AP is worth in Strength or Agility for your class, like "40 AP = 20 Strength". Items with Strength or Agility also get a "Total melee AP from item" line, which makes comparing gear easier.
@@ -179,18 +188,6 @@ Item tooltips with Attack Power get an extra blue line showing what that AP is w
 
 ## Gold on all characters (new in v0.17.16)
 Each character's gold is saved when you log in and whenever it changes. Hover your backpack (or the gold in your bags) to see every character's gold and the total, or type `/fm gold`. Home > Details shows it per character and in the totals, and the stats page shows "gold on hand". A character appears once you've logged in on it with v0.17.16. Turn the bag tooltip off under Options > Tooltips.
-
-## Character stats (new in v0.17.14)
-Extra rows inside Blizzard's own character stats pane (C), each with a hover tooltip:
-
-- **Armor reduction** (under Armor): how much physical damage your armor stops against your target, a boss three levels above you, and level 60.
-- **Weapon skill** (melee): main and off hand against your level's cap ("115 · 108 / 120"); the tooltip adds your ranged skill and how far each is from the cap.
-- **Hit**: your hit against what you need to never miss special attacks on a boss ("0% / 10%"), plus the dual-wield white-hit cap.
-- **Miss vs target**: your special-attack miss chance against your target (or a boss with no target), with white-hit miss, dodge and glancing in the tooltip. It updates when you change target.
-- **Spell hit** (mages, priests, warlocks) against the 16% boss cap, instead of the melee rows.
-- **Item level** and **Durability** (the tooltip names your most worn piece) with health and movement speed.
-
-Miss, dodge and glancing are estimates from Classic's hit tables. Switch rows on or off under Options > Character.
 
 ## Gathering skill on tooltips (new in v0.17.9)
 Hover a beast (alive or dead), a corpse marked "Skinnable", a mining node or an herb and the tooltip adds your skill against what it needs (yours/needed): **S(112/120)** for Skinning, **M(40/65)** for Mining, **H(50/70)** for Herbalism. Green means you can gather it, red means you can't yet. On a character without that skill it shows just what's needed, in gold: **S(120)**. Skinning uses Classic's rule (up to level 10 needs 1, levels 11-20 need (level - 10) x 10, above that level x 5) and nodes use Classic's skill table, which Forever is assumed to share. Turn it off under Options > Tooltips.
@@ -247,7 +244,7 @@ It starts counting from v0.17.19. To compare two spots, farm each for about an h
 
 ## Error log (v0.17.21)
 Errors are saved to the saved file (`ForeverMetricsDB.errors`, the last 60; a repeat adds to a count instead of a new line), so uploading `ForeverMetrics.lua` shows what failed without anyone having to catch it in chat. It saves:
-- errors the addon catches itself (each feature's event handlers, tooltips, the stats pane, mail, threat and so on);
+- errors the addon catches itself (each feature's event handlers, tooltips, mail, threat, the window, `/fm` commands and so on);
 - uncaught Lua errors from any Forever addon's files (Forever Metrics, Forever Professions, Forever Buffs);
 - Blizzard's "blocked from an action only available to the Blizzard UI" popups for any Forever addon, with what was blocked.
 

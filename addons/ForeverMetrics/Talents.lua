@@ -259,7 +259,7 @@ local function build()
   local function button(label, w, x, fn)
     local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
     b:SetSize(w, 22); b:SetPoint("BOTTOMLEFT", x, 14); b:SetText(label)
-    b:SetScript("OnClick", fn)
+    b:SetScript("OnClick", FM:Wrap("talents", fn))
     return b
   end
   button("Start from my talents", 150, 18, function()
@@ -299,7 +299,7 @@ local function build()
       b.rank = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
       b.rank:SetPoint("BOTTOMRIGHT", 4, -4)
       b.tab, b.i = tab, i
-      b:SetScript("OnClick", function(self, button)
+      b:SetScript("OnClick", FM:Wrap("talents", function(self, button)
         if button == "RightButton" then
           if canRemove(self.tab, self.i) then plan.ranks[self.tab][self.i] = rank(self.tab, self.i) - 1 end
         elseif canAdd(self.tab, self.i) then
@@ -308,7 +308,7 @@ local function build()
         if plan.ranks[self.tab][self.i] == 0 then plan.ranks[self.tab][self.i] = nil end
         refresh()
         if GameTooltip:IsOwned(self) then talentTooltip(self) end
-      end)
+      end))
       b:SetScript("OnEnter", talentTooltip)
       b:SetScript("OnLeave", function() GameTooltip:Hide() end)
       buttons[#buttons + 1] = b
@@ -359,12 +359,12 @@ local function attach()
   plan1:SetSize(86, 22)
   plan1:SetPoint("TOPLEFT", frame, "TOPRIGHT", 2, -30)
   plan1:SetText("Plan")
-  plan1:SetScript("OnClick", function() FM:OpenTalentPlanner(false) end)
+  plan1:SetScript("OnClick", FM:Wrap("talents", function() FM:OpenTalentPlanner(false) end))
   local plan60 = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   plan60:SetSize(86, 22)
   plan60:SetPoint("TOPLEFT", plan1, "BOTTOMLEFT", 0, -4)
   plan60:SetText("Plan lv 60")
-  plan60:SetScript("OnClick", function() FM:OpenTalentPlanner(true) end)
+  plan60:SetScript("OnClick", FM:Wrap("talents", function() FM:OpenTalentPlanner(true) end))
   for _, b in ipairs({ plan1, plan60 }) do
     b:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")

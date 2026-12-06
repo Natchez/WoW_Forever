@@ -167,20 +167,25 @@ local function clear(tooltip) tooltip.__fmApDone = nil; tooltip.__fmCrateDone = 
 
 local TOOLTIPS = { GameTooltip, ItemRefTooltip, ShoppingTooltip1, ShoppingTooltip2 }
 
+-- callbacks run inside Blizzard's tooltip code: errors go to the saved log
+local apItem = FM:Wrap("AP tooltip", onItem)
+local crateItem = FM:Wrap("crate tooltip", onCrate)
+local clearTip = FM:Wrap("tooltip clear", clear)
+
 if TooltipDataProcessor and Enum and Enum.TooltipDataType then
-  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItem)
-  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt) local ok, err = pcall(onCrate, tt); if not ok then FM:Err("crate tooltip", err) end end)
+  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, apItem)
+  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, crateItem)
   for _, tt in ipairs(TOOLTIPS) do
-    if tt and tt.HookScript then tt:HookScript("OnTooltipCleared", clear) end
+    if tt and tt.HookScript then tt:HookScript("OnTooltipCleared", clearTip) end
   end
 else
   for _, tt in ipairs(TOOLTIPS) do
     if tt and tt.HookScript then
       if tt:HasScript("OnTooltipSetItem") then
-        tt:HookScript("OnTooltipSetItem", onItem)
-        tt:HookScript("OnTooltipSetItem", function(t) local ok, err = pcall(onCrate, t); if not ok then FM:Err("crate tooltip", err) end end)
+        tt:HookScript("OnTooltipSetItem", apItem)
+        tt:HookScript("OnTooltipSetItem", crateItem)
       end
-      tt:HookScript("OnTooltipCleared", clear)
+      tt:HookScript("OnTooltipCleared", clearTip)
     end
   end
 end

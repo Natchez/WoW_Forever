@@ -2,7 +2,7 @@
 ## Title: Forever Metrics
 ## Notes: RuneMetrics-style stats, activity log and gathering tracker across all your characters. /fm
 ## Author: You
-## Version: 0.17.21
+## Version: 0.17.22
 ## SavedVariables: ForeverMetricsDB
 
 Core.lua
@@ -14,14 +14,10 @@ Tooltip.lua
 Gathering.lua
 QoL.lua
 Mail.lua
-ThreatProbe.lua
 Threat.lua
 MapLevels.lua
-MinimapProbe.lua
 MinimapShops.lua
 Talents.lua
-StatsProbe.lua
-Stats.lua
 Gold.lua
 LevelUp.lua
 Professions.lua

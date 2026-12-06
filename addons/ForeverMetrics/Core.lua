@@ -60,6 +60,15 @@ function FM:Err(where, ...)
   return ok
 end
 
+-- FM:Wrap("mail", fn): fn as a script handler or callback whose errors go
+-- to the saved error log instead of Blizzard's error popup
+function FM:Wrap(where, fn)
+  return function(...)
+    local ok, err = pcall(fn, ...)
+    if not ok then FM:Err(where, err) end
+  end
+end
+
 -- for Forever Professions and Forever Buffs (they call this when it exists)
 function FM.RecordError(addon, where, err, version)
   pcall(storeError, { t = time(), addon = tostring(addon), where = tostring(where),
@@ -257,11 +266,9 @@ FM.SETTING_GROUPS = {
   { key = "levelup",  label = "Level Up" },
   { key = "duo",      label = "Duo" },
   { key = "fct",      label = "Floating Gains" },
-  { key = "fctBlizz", label = "Blizzard Combat Text" },
   { key = "threat",   label = "Threat Meter" },
   { key = "minimap",  label = "Minimap" },
   { key = "unitframes", label = "Unit Frames" },
-  { key = "character", label = "Character" },
   { key = "tooltip",  label = "Tooltips" },
   { key = "chat",     label = "Chat" },
   { key = "qol",      label = "Quality of Life" },
@@ -298,27 +305,6 @@ FM.SETTINGS = {
   { group = "fct", key = "fctSpacing",     label = "Space between lines",            default = 8,
     choices = { { 2, "Tight" }, { 8, "Normal" }, { 16, "Roomy" }, { 26, "Extra roomy" } } },
   { group = "fct", key = "fctTest",        label = "Show sample floating text",      action = "FCTTest", button = "Test" },
-  -- Blizzard's built-in floating combat text (game CVars)
-  { group = "fctBlizz", key = "bzDamage",    cvar = "floatingCombatTextCombatDamage",          label = "Your damage numbers over enemies" },
-  { group = "fctBlizz", key = "bzDots",      cvar = "floatingCombatTextCombatLogPeriodicSpells", label = "Damage over time ticks" },
-  { group = "fctBlizz", key = "bzPetMelee",  cvar = "floatingCombatTextPetMeleeDamage",        label = "Pet melee damage" },
-  { group = "fctBlizz", key = "bzPetSpell",  cvar = "floatingCombatTextPetSpellDamage",        label = "Pet spell damage" },
-  { group = "fctBlizz", key = "bzHealing",   cvar = "floatingCombatTextCombatHealing",         label = "Your healing numbers" },
-  { group = "fctBlizz", key = "bzSize",      cvar = "WorldTextScale",                          label = "Damage number size",
-    choices = { { 0.75, "Small" }, { 1, "Normal" }, { 1.25, "Large" }, { 1.5, "Huge" }, { 2, "Massive" } } },
-  { group = "fctBlizz", key = "bzIncoming",  cvar = "enableFloatingCombatText",                label = "Combat text on your character (incoming)" },
-  { group = "fctBlizz", key = "bzDirection", cvar = "floatingCombatTextFloatMode",             label = "Incoming text direction",
-    choices = { { 1, "Scroll up" }, { 2, "Scroll down" }, { 3, "Arc" } } },
-  { group = "fctBlizz", key = "bzAvoid",     cvar = "floatingCombatTextDodgeParryMiss",        label = "Dodge, parry and miss" },
-  { group = "fctBlizz", key = "bzReduce",    cvar = "floatingCombatTextDamageReduction",       label = "Resists and absorbs" },
-  { group = "fctBlizz", key = "bzState",     cvar = "floatingCombatTextCombatState",           label = "Entering and leaving combat" },
-  { group = "fctBlizz", key = "bzReactive",  cvar = "floatingCombatTextReactives",             label = "Spell alerts (Overpower, Revenge...)" },
-  { group = "fctBlizz", key = "bzLow",       cvar = "floatingCombatTextLowManaHealth",         label = "Low health and mana warnings" },
-  { group = "fctBlizz", key = "bzEnergy",    cvar = "floatingCombatTextEnergyGains",           label = "Mana, rage and energy gains" },
-  { group = "fctBlizz", key = "bzAuras",     cvar = "floatingCombatTextAuras",                 label = "Buffs and debuffs gained or lost" },
-  { group = "fctBlizz", key = "bzCombo",     cvar = "floatingCombatTextComboPoints",           label = "Combo points" },
-  { group = "fctBlizz", key = "bzRep",       cvar = "floatingCombatTextRepChanges",            label = "Reputation changes" },
-  { group = "fctBlizz", key = "bzHonor",     cvar = "floatingCombatTextHonorGains",            label = "Honor gains" },
   -- Blizzard's unit frames (game CVars; rows this client lacks are hidden)
   { group = "unitframes", key = "ufStatusText",    cvar = "statusText",           label = "Always show health and mana numbers" },
   { group = "unitframes", key = "ufStatusDisplay", cvar = "statusTextDisplay",    label = "Health and mana text",
@@ -326,13 +312,6 @@ FM.SETTINGS = {
   { group = "unitframes", key = "ufStatusPercent", cvar = "statusTextPercentage", label = "Show health and mana as a percent" },
   { group = "unitframes", key = "ufToT",           cvar = "showTargetOfTarget",   label = "Show target of target" },
   { group = "unitframes", key = "ufTargetCast",    cvar = "showTargetCastbar",    label = "Show your target's cast bar" },
-  { group = "character", key = "charStats",   label = "Add extra rows to the character stats pane", default = true },
-  { group = "character", key = "csArmor",     label = "  Armor reduction (against your target)", default = true },
-  { group = "character", key = "csSkill",     label = "  Weapon skill", default = true },
-  { group = "character", key = "csHit",       label = "  Hit against the boss cap (spell hit for casters)", default = true },
-  { group = "character", key = "csMiss",      label = "  Miss chance against your target", default = true },
-  { group = "character", key = "csIlvl",      label = "  Average item level", default = true },
-  { group = "character", key = "csDurability", label = "  Durability", default = true },
   { group = "tooltip", key = "apTooltip",      label = "Show AP as Strength/Agility",           default = true },
   { group = "tooltip", key = "apTotal",        label = "Show total melee AP from item",         default = true },
   { group = "tooltip", key = "goldTip",        label = "Show gold on all characters when hovering your bags", default = true },
@@ -432,7 +411,10 @@ function FM:SetSetting(key, value)
     ForeverMetricsDB.settings = ForeverMetricsDB.settings or {}
     ForeverMetricsDB.settings[key] = value
   end
-  for _, fn in ipairs(settingHooks[key] or {}) do pcall(fn, value) end
+  for _, fn in ipairs(settingHooks[key] or {}) do
+    local ok, err = pcall(fn, value)
+    if not ok then self:Err("setting " .. tostring(key), err) end
+  end
   if self.OnUpdateUI then self:OnUpdateUI() end
 end
 
@@ -1057,7 +1039,13 @@ BINDING_NAME_FOREVERMETRICS_PILL = "Expand / collapse XP pill"
 
 SLASH_FOREVERMETRICS1 = "/fm"
 SLASH_FOREVERMETRICS2 = "/fmetrics"
-SlashCmdList.FOREVERMETRICS = function(arg)
+-- Subcommands of features taken out, so an old habit gets an answer
+local REMOVED = {
+  stats = "the character pane stats were removed in 0.17.22.",
+  minimap = "/fm minimap test was removed in 0.17.22. Shops on the minimap are under Options > Minimap.",
+}
+
+local function slash(arg)
   local raw = arg or ""
   arg = raw:lower()
   local cmd, rest = arg:match("^(%S*)%s*(.-)$")
@@ -1080,10 +1068,8 @@ SlashCmdList.FOREVERMETRICS = function(arg)
     if FM.FarmCommand then FM:FarmCommand() end
   elseif cmd == "gold" then
     if FM.GoldCommand then FM:GoldCommand() end
-  elseif cmd == "stats" then
-    if FM.StatsCommand then FM:StatsCommand(rest) end
-  elseif cmd == "minimap" then
-    if FM.MinimapCommand then FM:MinimapCommand(rest) end
+  elseif REMOVED[cmd] then
+    print("|cffe8c27aForever Metrics|r " .. REMOVED[cmd])
   elseif cmd == "threat" then
     if FM.ThreatCommand then FM:ThreatCommand(rest) end
   elseif cmd == "feed" then
@@ -1102,5 +1088,13 @@ SlashCmdList.FOREVERMETRICS = function(arg)
     print("Forever Metrics debug:", FM.debug and "on" or "off")
   else
     if FM.ToggleUI then FM:ToggleUI() end
+  end
+end
+
+SlashCmdList.FOREVERMETRICS = function(arg)
+  local ok, err = pcall(slash, arg)
+  if not ok then
+    FM:Err("slash", arg, err)
+    print("|cffff5555Forever Metrics|r that command failed. /fm errors shows why.")
   end
 end

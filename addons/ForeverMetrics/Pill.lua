@@ -251,10 +251,15 @@ end
 -- Hide Blizzard's XP bar (setting)
 -- Uses alpha + mouse only, never Hide(), so we don't taint Blizzard's
 -- protected UI or Edit Mode. Covers both modern and Classic frame names.
+-- With the setting off (the default) Blizzard's frames are never touched:
+-- no hook, no alpha, no mouse. Turning it off again restores them once.
+-- Nothing is changed in combat; it waits for the fight to end.
 ---------------------------------------------------------------------------
 
 local XPBAR_FRAMES = { "MainStatusTrackingBarContainer", "MainMenuExpBar", "MainMenuBarExpBar", "ExhaustionTick" }
 local hooked = {}
+local xpBarHidden = false   -- we've hidden it this session (so turning it off restores it)
+local xpBarPending = false  -- a change waits for the end of combat
 
 local function setMouseDeep(f, on)
   pcall(f.EnableMouse, f, on)
@@ -265,22 +270,27 @@ local function setMouseDeep(f, on)
 end
 
 function FM:ApplyXPBar()
-  local hide = FM:GetSetting("hideXPBar")
+  local hide = FM:GetSetting("hideXPBar") and true or false
+  if not hide and not xpBarHidden then return end -- never touched: leave Blizzard's bar alone
+  if InCombatLockdown() then xpBarPending = true; return end
+  xpBarPending = false
   local found = 0
   for _, name in ipairs(XPBAR_FRAMES) do
     local f = _G[name]
     if f and f.SetAlpha then
       found = found + 1
-      if not hooked[f] then
+      if hide and not hooked[f] then
         hooked[f] = true
         f:HookScript("OnShow", function(self)
-          if FM:GetSetting("hideXPBar") then self:SetAlpha(0) end
+          if not FM:GetSetting("hideXPBar") then return end
+          if InCombatLockdown() then xpBarPending = true else pcall(self.SetAlpha, self, 0) end
         end)
       end
-      f:SetAlpha(hide and 0 or 1)
-      if not InCombatLockdown() then setMouseDeep(f, not hide) end
+      pcall(f.SetAlpha, f, hide and 0 or 1)
+      setMouseDeep(f, not hide)
     end
   end
+  xpBarHidden = hide
   if FM.debug then print("Forever Metrics: XP bar frames found:", found) end
   if found == 0 and hide then
     print("|cffe8c27aForever Metrics|r couldn't find the XP bar frame on this client. Tell Claude!")
@@ -431,7 +441,7 @@ function H.UPDATE_EXHAUSTION() update() end
 function H.PLAYER_REGEN_DISABLED() applyVisibility() end
 function H.PLAYER_REGEN_ENABLED()
   applyVisibility()
-  if FM:GetSetting("hideXPBar") then FM:ApplyXPBar() end -- finish mouse changes skipped in combat
+  if xpBarPending then FM:ApplyXPBar() end -- finish XP bar changes skipped in combat
 end
 function H.PLAYER_ENTERING_WORLD()
   if pill then FM:ApplyXPBar(); update() end

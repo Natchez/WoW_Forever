@@ -272,15 +272,22 @@ local function setIdleAlpha(f, a)
   idle.setting = false
 end
 
+-- Forever has no global MouseIsOver; frames have IsMouseOver(top, bottom, left, right)
+local function over(f, top, bottom, left, right)
+  if f.IsMouseOver then return f:IsMouseOver(top, bottom, left, right) end
+  if MouseIsOver then return MouseIsOver(f, top, bottom, left, right) end
+  return false
+end
+
 local function chatInUse()
   for i = 1, (NUM_CHAT_WINDOWS or 10) do
     local eb = _G["ChatFrame" .. i .. "EditBox"]
     if eb and eb.HasFocus and eb:HasFocus() then return true end
     local cf = _G["ChatFrame" .. i]
     -- the tab row sits just above the window, the edit box just below it
-    if cf and cf:IsShown() and MouseIsOver(cf, 32, -32, -4, 4) then return true end
+    if cf and cf:IsShown() and over(cf, 32, -32, -4, 4) then return true end
   end
-  if GeneralDockManager and GeneralDockManager:IsShown() and MouseIsOver(GeneralDockManager) then return true end
+  if GeneralDockManager and GeneralDockManager:IsShown() and over(GeneralDockManager) then return true end
   return false
 end
 
@@ -309,9 +316,19 @@ local function applyChatIdle()
     end
     if not idle.ticker then
       idle.lastUsed = GetTime()
+      local fails = 0
       idle.ticker = C_Timer.NewTicker(0.05, function()
         local ok, err = pcall(idleTick)
-        if not ok then FM:Err("chat", err) end
+        if ok then fails = 0; return end
+        FM:Err("chat", err)
+        fails = fails + 1
+        -- something is broken for good: stop the 20-a-second timer and show chat again
+        if fails >= 20 and idle.ticker then
+          idle.ticker:Cancel(); idle.ticker = nil
+          idle.alpha = 1
+          for _, f in ipairs(idle.frames) do setIdleAlpha(f, 1) end
+          FM:Err("chat", "hide chat until used stopped after repeated errors; /reload to retry")
+        end
       end)
     end
   elseif idle.ticker then

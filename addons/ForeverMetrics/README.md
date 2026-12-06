@@ -1,6 +1,10 @@
-# Forever Metrics (v0.17.22)
+# Forever Metrics (v0.17.23)
 
 A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity feed and stats for every character, and you can swap between characters or view totals for your whole account.
+
+## What changed in 0.17.23 (hide chat fix)
+- **Hide chat until used works now.** It checked the mouse with a game function Forever doesn't have, so it failed 20 times a second and the chat never faded. It now asks each chat window directly.
+- If it ever keeps failing again, it stops after 20 errors in a row, shows the chat, and notes it in the error log (`/fm errors`). `/reload` tries again.
 
 ## What changed in 0.17.22 (hardening and trimming)
 One of us kept having to turn the addon off, most likely because of Blizzard's "blocked from an action only available to the Blizzard UI" popups. This release takes out the riskiest parts and makes the rest fail quietly into the error log.
@@ -65,7 +69,7 @@ Old settings from removed features stay in your saved file, unused.
   - **Chat**
   - **Quality of Life**
 
-The window title shows the installed version, like "Forever Metrics v0.17.22", and so does the "loaded" line in chat at login.
+The window title shows the installed version, like "Forever Metrics v0.17.23", and so does the "loaded" line in chat at login.
 
 `<` and `>` at the top right switch characters (including "All Characters") on pages that show one character's data. `/fm settings` opens straight to the Options pages.
 

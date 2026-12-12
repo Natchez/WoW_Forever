@@ -99,17 +99,20 @@ end
 local function annotate(tip, item)
   if tip.__fpDone or not item then return end
   local shift = IsShiftKeyDown() and FP:GetSetting("tipShift")
-  if not shift and not FP:GetSetting("tipLine") and not FP:GetSetting("tipCounts") and not FP:GetSetting("tipPrice") then return end
+  local gL, gR
+  if FP:GetSetting("tipGather") and FP.GatherLine then gL, gR = FP:GatherLine(item) end
+  if not shift and not gL and not FP:GetSetting("tipLine") and not FP:GetSetting("tipCounts") and not FP:GetSetting("tipPrice") then return end
   local u = FP:Uses(item)
   local hasUses = u and (u.known + u.learn + u.other) > 0
   local holders = FP:GetSetting("tipCounts") and isMaterial(item, u) and FP:Holders(item) or {}
   local price, age
   if FP:GetSetting("tipPrice") then price, age = FP:Price(item) end
-  if not hasUses and #holders == 0 and not price then return end
+  if not hasUses and #holders == 0 and not price and not gL then return end
   tip.__fpDone, tip.__fpItem = true, item
   local priceLine = price and (GOLD .. "AH:|r " .. FP:Money(price) .. MUTED .. " each  ·  " .. FP:Age(age) .. "|r")
 
   if not shift then
+    if gL then tip:AddDoubleLine(gL, gR, 1, 1, 1, 1, 1, 1) end
     if priceLine then tip:AddLine(priceLine) end
     if #holders > 0 then addHolders(tip, holders) end
     if hasUses and FP:GetSetting("tipLine") then tip:AddLine(summaryLine(u)) end
@@ -120,7 +123,11 @@ local function annotate(tip, item)
     return
   end
 
-  -- Shift: the price (and a stack's worth), then who has it
+  -- Shift: what gathering it needs, the price (and a stack's worth), then who has it
+  if gL then
+    tip:AddLine(" ")
+    tip:AddDoubleLine(gL, gR, 1, 1, 1, 1, 1, 1)
+  end
   if priceLine then
     tip:AddLine(" ")
     tip:AddLine(priceLine)

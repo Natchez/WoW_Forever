@@ -1,4 +1,4 @@
-# Forever Professions (v0.2.9)
+# Forever Professions (v0.2.10)
 
 Shows which recipes use an item, and every profession across all your characters. Type `/fp` in game.
 
@@ -13,6 +13,8 @@ Items no recipe uses get nothing. For the rest:
 - **Hover:** who has it: an `On hand` line with the total, then one line per character with their count (bags and bank together; this character first, then most first), then `Crafting: 2 skill-ups · 17 recipes`. "On hand" shows on crafting materials and anything a recipe uses, not on gear.
 - **Hold Shift:** the same counts, then the top 3 recipes, each with its icon. Skill-ups you can make right now come first, then skill-ups you're short of materials for, then anything else you can make. Each row says which character knows it and either how many you can make, which other character has the material, or what's missing. Then a line like `+ 14 more · 1 to learn at trainer`.
 - **Alt-click the item** (in your bags, the bank, or a chat link): a panel with every recipe that uses it, grouped into Skill-ups, Can make, Other recipes and Learn at trainer. Click a recipe to open it in the Recipes page.
+
+- **Herbs and ore (new in v0.2.10):** a `Gather: Herbalism 160` line with the skill it takes to pick or mine, and your rank on the right, coloured like a recipe: orange, yellow, green or grey for how likely a skill-up is, red if you can't gather it yet. On a character without that profession it shows your best other character who has it. Covers every Classic herb, ore and stone; the skills come from Forever's node data on Wowhead. Things gathered from more than one kind of node (Thorium Ore, stones, Swiftthistle) show the lowest.
 
 Options > Tooltips turns each step on or off, and can leave out your other characters or grey recipes.
 

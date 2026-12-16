@@ -316,6 +316,8 @@ FM.SETTINGS = {
   { group = "tooltip", key = "apTotal",        label = "Show total melee AP from item",         default = true },
   { group = "tooltip", key = "goldTip",        label = "Show gold on all characters when hovering your bags", default = true },
   { group = "tooltip", key = "crateTip",       label = "Show your drop rate on Waylaid Crate and Writ tooltips", default = true },
+  { group = "tooltip", key = "spellTrack",     label = "Learn how much spell power adds to each spell, from your hits", default = true },
+  { group = "tooltip", key = "spellTip",       label = "Show your typical hit and spell power's share on spell tooltips", default = true },
   { group = "tooltip", key = "skinTip",        label = "Show the gathering skill a beast, ore or herb needs vs yours", default = true },
   { group = "chat",    key = "hideChatBg",     label = "Hide the chat window background",       default = false },
   { group = "chat",    key = "hideChatButtons", label = "Hide chat buttons (keeps the tabs)",   default = false },
@@ -593,7 +595,7 @@ local function mergeChar(dst, src)
   end
   src.skills = nil
   -- newer snapshot wins
-  for _, k in ipairs({ "bags", "bank", "lastLevelUp", "gear", "talentBuild" }) do
+  for _, k in ipairs({ "bags", "bank", "lastLevelUp", "gear", "talentBuild", "spellHits" }) do
     if src[k] then dst[k] = src[k]; src[k] = nil end
   end
   if src.prof then
@@ -1064,6 +1066,8 @@ local function slash(arg)
     if FM.TalentsCommand then FM:TalentsCommand(rest) end
   elseif cmd == "errors" then
     FM:ErrorsCommand(rest)
+  elseif cmd == "spells" or cmd == "spell" then
+    if FM.SpellsCommand then FM:SpellsCommand(rest) end
   elseif cmd == "farm" then
     if FM.FarmCommand then FM:FarmCommand() end
   elseif cmd == "gold" then

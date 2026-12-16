@@ -1,6 +1,10 @@
-# Forever Metrics (v0.17.25)
+# Forever Metrics (v0.17.26)
 
 A RuneMetrics-style tracker for World of Warcraft: Forever. It keeps an activity feed and stats for every character, and you can swap between characters or view totals for your whole account.
+
+## What changed in 0.17.26 (spell power on spell tooltips)
+- New: spell tooltips show your typical hit and how much your spell power adds to it, learned from your own casts. See [Spell power on spell tooltips](#spell-power-on-spell-tooltips-new-in-v01726).
+- `/fm spells` lists what it has learned, and says if Forever hides the damage numbers it needs.
 
 ## What changed in 0.17.25 (talent planner moves to the stats page)
 - **The in-game talent planner is gone.** It never managed to read Forever's talent trees. It now lives on the stats page instead: open a character and pick the **Talents** tab. That planner uses Forever's own reworked trees from Wowhead's Forever talent calculator.
@@ -53,6 +57,7 @@ Old settings from removed features stay in your saved file, unused.
 - `/fm gold` lists every character's gold and the total.
 - `/fm errors` lists the last 10 saved errors; `/fm errors clear` empties the log.
 - `/fm farm` prints this character's farming stats per mob: kills, coin and vendor value per kill, cloth per kill and value per hour. The full list is under Farming in the `/fm` window.
+- `/fm spells` lists your damage spells with their typical hit, crit rate and spell power's share; `/fm spells clear` starts this character's over.
 - `/fm threat move` unlocks the threat meter for dragging (run it again to lock).
 
 ## The window (redesigned in v0.9.0)
@@ -80,7 +85,7 @@ Old settings from removed features stay in your saved file, unused.
   - **Chat**
   - **Quality of Life**
 
-The window title shows the installed version, like "Forever Metrics v0.17.25", and so does the "loaded" line in chat at login.
+The window title shows the installed version, like "Forever Metrics v0.17.26", and so does the "loaded" line in chat at login.
 
 `<` and `>` at the top right switch characters (including "All Characters") on pages that show one character's data. `/fm settings` opens straight to the Options pages.
 
@@ -202,6 +207,15 @@ Each character's gold is saved when you log in and whenever it changes. Hover yo
 
 ## Gathering skill on tooltips (new in v0.17.9)
 Hover a beast (alive or dead), a corpse marked "Skinnable", a mining node or an herb and the tooltip adds your skill against what it needs (yours/needed): **S(112/120)** for Skinning, **M(40/65)** for Mining, **H(50/70)** for Herbalism. Green means you can gather it, red means you can't yet. On a character without that skill it shows just what's needed, in gold: **S(120)**. Skinning uses Classic's rule (up to level 10 needs 1, levels 11-20 need (level - 10) x 10, above that level x 5) and nodes use Classic's skill table, which Forever is assumed to share. Turn it off under Options > Tooltips.
+
+## Spell power on spell tooltips (new in v0.17.26)
+Hover a damage spell (spellbook or action bar) and its tooltip adds:
+- **Your hits:** your typical normal hit with it at your current spell power, how many hits it has seen, and your crit rate.
+- **Spell power:** how much your spell power adds per hit, and what share of it the spell gets.
+
+The share is learned from your own hits, so it follows Forever's real numbers, talents included. Forever blocks the combat log, so it uses the smaller hit event the game sends for your target: a Frost hit on your target within a few seconds of your Frostbolt is that Frostbolt's. Each hit is saved with the spell power you had for that school, per character and per spell rank. Once a spell has 4 or more hits at two spell power levels at least 10 apart, the line through them gives the measured share. Until then it shows an estimate from Classic's rule (cast time / 3.5), marked as an estimate. To get it measured sooner, cast a spell for a while with a spell power item on, then with it off.
+
+Crits count toward the crit rate but not the typical hit. Misses, resists and partial resists are left out. Spells that only do damage over time (Corruption) aren't tracked, since their ticks can't be told apart; ones that hit and then burn (Immolate, Fireball) are tracked by their first hit. If Forever hides these numbers from addons too, `/fm spells` says so and nothing is shown. Turn either part off under Options > Tooltips.
 
 ## Settings
 Every toggle lives under **Options** in the side menu, and `/fm settings` jumps straight there. Each page has a short note at the bottom. Any new settings group added in Core.lua gets its own page automatically.

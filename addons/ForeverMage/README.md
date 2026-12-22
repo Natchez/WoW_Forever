@@ -1,8 +1,13 @@
-# Forever Mage (v0.1.0)
+# Forever Mage (v0.1.1)
 
 A mage kit in one spot. `/fmage` shows your conjured water and food with a button that tops them up one cast at a time and another that trades them to your target, plus your reagents with keep amounts and a one-click restock at a reagent vendor. A small travel popup (minimap button or a key) holds your teleports and portals.
 
 Mages only. On other classes it loads and does nothing.
+
+## What changed in 0.1.1
+- The Top up and Trade buttons fit inside the window ("All full" and "Trade 10 + 10").
+- Reagents you don't restock show as icons with a count only; hover one for its name.
+- The travel popup no longer says "10s cast": teleports always take 10 seconds, so it only marks the ones you still need to learn.
 
 ## What changed in 0.1.0 (first release)
 - New addon. The `/fmage` window (conjure, trade, reagents and restock), the travel popup with its minimap button and key binding, low-supply alerts, the duo glow, and Options.
@@ -18,11 +23,11 @@ The header shows `Mage Kit · <character>`, your level, and a gear button that o
 
 **Conjure.** One row for water and one for food: the item your highest known rank of Conjure Water / Conjure Food makes, its rank, when the next rank comes ("next rank at 30", or "rank 4 at your trainer" once you're the level), and how many you carry (orange when under the target). Only that rank's item is counted.
 - **Top up to 20 / 20:** each click casts Conjure Water or Conjure Food, whichever is further below its target (water on a tie). When both are at their targets it says "Water and food are full" and does nothing. The targets are in Options.
-- **Trade 10 + 10 to target:** target a friendly player standing next to you and click. It opens a trade and puts up to 10 water and 10 food in it (splitting a stack if needed). You still click Trade yourself.
+- **Trade 10 + 10:** target a friendly player standing next to you and click. It opens a trade and puts up to 10 water and 10 food in it (splitting a stack if needed). You still click Trade yourself.
 
 **Reagents.** Rune of Teleportation, Light Feather, Rune of Portals (from level 40) and Arcane Powder (from level 56).
 - Reagents with **Restock** turned on in Options show a row: icon, name, how many you have (orange when under your keep amount) and **Keep** with `-` / `+` in steps of 5 (0 is off). Rune of Teleportation is on by default with Keep 10.
-- The rest sit in the **Just counting** row: icon, count and name. Reagents you don't need yet are faded.
+- The rest show as a row of icons with how many you have; hover one for its name. Reagents you don't need yet are faded.
 - **The restock line**, for example: "At a reagent vendor it buys 7 Rune of Teleportation · 70s". The cost uses the vendor's prices when one is open, else the last reagent vendor you visited, else it's left out.
 - **Restock** buys the whole shortfall in one click, when a vendor selling those reagents is open.
 

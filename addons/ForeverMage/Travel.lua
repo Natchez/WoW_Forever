@@ -60,7 +60,7 @@ end
 
 -- Right-hand text of a city button
 function FMG:TravelNote(e, isPortal)
-  if e.known then return isPortal and "" or "10s cast" end
+  if e.known then return "" end -- casting takes 10 sec; nothing an addon can do makes it instant
   if e.canLearn then return "at your trainer" end
   return ("learn at %d"):format(e.t.level)
 end

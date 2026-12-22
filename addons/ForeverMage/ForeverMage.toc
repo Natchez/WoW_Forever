@@ -2,7 +2,7 @@
 ## Title: Forever Mage
 ## Notes: Mage kit: conjure and trade water and food in a click, keep your runes stocked, and a travel popup of teleports and portals. /fmage
 ## Author: You
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: ForeverMageDB
 
 Data.lua

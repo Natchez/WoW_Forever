@@ -3,10 +3,10 @@
 --             rank, "next rank at N" and how many are in your bags. A
 --             "Top up to 20 / 20" button casts the conjure spell for
 --             whichever is further below its target, one cast per click, and
---             a "Trade 10 + 10 to target" button opens a trade with your
+--             a "Trade 10 + 10" button opens a trade with your
 --             target and puts the water and food in it.
 --   Reagents: the reagents you restock (turned on in Options) with a -/+ keep
---             amount; the rest in a "Just counting" row; one line saying what
+--             amount; the rest as a row of icons with counts (hover for the name); one line saying what
 --             a reagent vendor would sell you and the cost; a Restock button.
 --   Options:  the gear button.
 --
@@ -151,7 +151,7 @@ local function buildConjure()
 
   local y = -16 - CARD_H * 2 - 6
   topUp = CreateFrame("Button", "ForeverMageTopUp", mainPage, "SecureActionButtonTemplate,UIPanelButtonTemplate")
-  topUp:SetSize(180, 24)
+  topUp:SetSize((W - 24 - 8) / 2, 24)
   topUp:SetPoint("TOPLEFT", 0, y)
   topUp:RegisterForClicks("AnyUp", "AnyDown")
   addGlow(topUp, 6, 6)
@@ -170,9 +170,9 @@ local function buildConjure()
   topUp:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
   tradeBtn = CreateFrame("Button", nil, mainPage, "UIPanelButtonTemplate")
-  tradeBtn:SetSize(186, 24)
+  tradeBtn:SetSize((W - 24 - 8) / 2, 24)
   tradeBtn:SetPoint("TOPLEFT", topUp, "TOPRIGHT", 8, 0)
-  tradeBtn:SetText(("Trade %d + %d to target"):format(FMG.TRADE_EACH, FMG.TRADE_EACH))
+  tradeBtn:SetText(("Trade %d + %d"):format(FMG.TRADE_EACH, FMG.TRADE_EACH))
   tradeBtn:SetScript("OnClick", function() FMG:StartTrade() end)
   tradeBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -201,7 +201,7 @@ end
 
 local function topUpLabel(w, f)
   if not w.best and not f.best then return "No conjure spells yet" end
-  if not state.pick then return "Water and food are full" end
+  if not state.pick then return "All full" end
   return ("Top up to %d / %d"):format(w.target, f.target)
 end
 
@@ -294,15 +294,13 @@ end
 
 local function makeCountIcon(i)
   local m = CreateFrame("Frame", nil, reagentPage)
-  m:SetSize(80, 22)
+  m:SetSize(26, 22)
   m.icon = m:CreateTexture(nil, "ARTWORK")
   m.icon:SetSize(20, 20)
   m.icon:SetPoint("LEFT")
   m.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
   m.count = m:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
   m.count:SetPoint("BOTTOMRIGHT", m.icon, "BOTTOMRIGHT", 3, -2)
-  m.name = text(m, "GameFontHighlightSmall")
-  m.name:SetPoint("LEFT", m.icon, "RIGHT", 4, 0)
   m:EnableMouse(true)
   m:SetScript("OnEnter", function(self)
     if not self.row then return end
@@ -336,8 +334,6 @@ local function buildReagents()
   for i = 1, #FMG.REAGENTS do rows[i] = makeRow(i) end
   for i = 1, #FMG.REAGENTS do countIcons[i] = makeCountIcon(i) end
 
-  reagentPage.countLabel = text(reagentPage, nil, THEME.dim[1], THEME.dim[2], THEME.dim[3])
-  reagentPage.countLabel:SetText("Just counting")
 
   reagentPage.line = text(reagentPage, "GameFontHighlightSmall")
   reagentPage.line:SetWidth(W - 24 - 96)
@@ -400,9 +396,7 @@ local function refreshReagents()
   -- Just counting: everything not restocked (locked ones faded)
   if #plan.counting > 0 then
     y = y - 6
-    reagentPage.countLabel:ClearAllPoints(); reagentPage.countLabel:SetPoint("TOPLEFT", 0, y - 5)
-    reagentPage.countLabel:Show()
-    local x = (reagentPage.countLabel:GetStringWidth() or 70) + 10
+    local x = 0
     for i, m in ipairs(countIcons) do
       local d = plan.counting[i]
       if d then
@@ -411,9 +405,7 @@ local function refreshReagents()
         m.icon:SetDesaturated(d.locked)
         m.icon:SetAlpha(d.locked and 0.45 or 1)
         m.count:SetText(d.have)
-        m.name:SetText(FMG:ItemName(d.r.id, d.r.en))
-        if d.locked then m.name:SetTextColor(0.49, 0.53, 0.65) else m.name:SetTextColor(1, 1, 1) end
-        local width = 24 + (m.name:GetStringWidth() or 60) + 12
+        local width = 30
         if x + width > W - 24 then x = 0; y = y - 24 end
         m:SetWidth(width)
         m:ClearAllPoints(); m:SetPoint("TOPLEFT", x, y)
@@ -426,7 +418,6 @@ local function refreshReagents()
     end
     y = y - 26
   else
-    reagentPage.countLabel:Hide()
     for _, m in ipairs(countIcons) do m.row = nil; m:Hide() end
   end
 

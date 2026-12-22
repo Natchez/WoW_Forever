@@ -1,11 +1,15 @@
-# Forever Poisons (v0.2.0)
+# Forever Poisons (v0.2.1)
 
 Rogue poisons in one spot. A small bar shows the poison on each weapon and puts it back with one click, a lockpicking button picks and opens the lockboxes in your bags, and `/fpo` keeps your stock up: set how many of each poison to keep, and one button buys the materials at a vendor and crafts the batches.
 
 Rogues only. On other classes it loads and does nothing.
 
+## What changed in 0.2.1
+- The lockpicking button now picks every box it can first, then opens them all, instead of picking and opening one at a time.
+- Crafting is confirmed in game: the Poisons window needs to be open. The step button opens it for you, then crafts each batch in a row.
+
 ## What changed in 0.2.0
-- New lockpicking button on the bar, after the poison icons. It shows when you know Pick Lock and carry a locked box. Left-click picks the box, the next click opens it, then on to the next one. Right-click to choose which kind of box. See [Lockpicking](#lockpicking).
+- New lockpicking button on the bar, after the poison icons. It shows when you know Pick Lock and carry a locked box. Left-click picks the box, the next click opens it, then on to the next one (from 0.2.1: it picks them all first, then opens them). Right-click to choose which kind of box. See [Lockpicking](#lockpicking).
 - New option: **Show the lockpicking button** (on by default).
 - With **Show the poison bar** off, the lockpicking button can still show on its own.
 - Untested in game. If something is off, run `/fpo debug` and say what it prints.
@@ -42,7 +46,7 @@ Changes to what a click does (a new poison, a weapon swap) wait until you leave 
 A third icon on the bar, after the poison icons. It only shows when you know Pick Lock and have a locked box in your bags (or a picked one you haven't opened yet). Edit Mode and `/fpo move` always show it, so you can place the bar.
 - **Icon:** the box the next click works on. The number is how many of that kind you carry.
 - **Under the icon:** what the next click does. "locked" (gold) means it picks the lock, "open" (green) means it opens a box you already picked. "needs 175" (red, icon greyed) means you can't pick any box you carry yet.
-- **Left-click:** casts Pick Lock on that box, or opens it if it's already picked. Keep clicking: pick, open (loot it), pick the next, open... When that kind runs out, it moves on to the next kind in your bags. If the box you chose needs more Lockpicking than you have, it picks another kind you can do instead (the tooltip says which it skipped); if there's none, clicking prints once what it needs.
+- **Left-click:** casts Pick Lock on that box, or opens it if it's already picked. Keep clicking: it picks every box you can (your chosen kind first, then the rest), then opens them one by one (loot each).  If the box you chose needs more Lockpicking than you have, it picks another kind you can do instead (the tooltip says which it skipped); if there's none, clicking prints once what it needs.
 - **Right-click:** a menu of the boxes in your bags with icon, name and count. A red "needs 175" marks boxes above your Lockpicking skill. A tick marks the current one. Pick one to make it the left-click box (saved per character). Not in combat.
 
 Pick Lock needs Thieves' Tools in your bags; the tooltip warns when you have none.

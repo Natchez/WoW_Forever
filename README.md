@@ -9,7 +9,7 @@ Our addons for World of Warcraft: Forever.
 | [ForeverMetrics](addons/ForeverMetrics) | 0.17.27 | Stats, activity feed, loot luck, XP pill, level-up pop-up, threat meter, spell power on spell tooltips and duo mode. Type `/fm` in game. See its [README](addons/ForeverMetrics/README.md). |
 | [ForeverProfessions](addons/ForeverProfessions) | 0.2.10 | Which recipes use an item (hover, Shift, Alt-click), the skill a herb or ore needs, and every profession across your characters. Type `/fp` in game. See its [README](addons/ForeverProfessions/README.md). |
 | [ForeverBuffs](addons/ForeverBuffs) | 0.1.2 | A row of icons for the self-buffs you're missing; click one to cast it. Type `/fb` in game. See its [README](addons/ForeverBuffs/README.md). |
-| [ForeverPoisons](addons/ForeverPoisons) | 0.2.0 | Rogue poisons in one spot: a bar to reapply them (right-click to pick another), a button that picks and opens your lockboxes, and restock targets that buy materials and craft in a few clicks. Type `/fpo` in game. See its [README](addons/ForeverPoisons/README.md). |
+| [ForeverPoisons](addons/ForeverPoisons) | 0.2.1 | Rogue poisons in one spot: a bar to reapply them (right-click to pick another), a button that picks and opens your lockboxes, and restock targets that buy materials and craft in a few clicks. Type `/fpo` in game. See its [README](addons/ForeverPoisons/README.md). |
 | [ForeverMage](addons/ForeverMage) | 0.1.0 | Mage kit: water and food topped up and traded in a click, reagent keep amounts with a one-click restock, and a travel popup of teleports and portals (minimap button or a key). Type `/fmage` in game. See its [README](addons/ForeverMage/README.md). |
 
 ## Layout

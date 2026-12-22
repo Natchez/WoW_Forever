@@ -722,23 +722,32 @@ function FPO:LockTarget(boxes, skill)
   if #boxes == 0 then return nil end
   local c = FPO:Char()
   if skill == nil then skill = c.lockSkill end
-  local function step(e)
+  -- Pick every box you can first (the chosen kind, then the rest), then
+  -- open them all.
+  local function pick(e)
+    if not FPO:CanPick(e, skill) then return nil end
+    for _, s in ipairs(e.slots) do
+      if s.locked then return { box = e, action = "pick", bag = s.bag, slot = s.slot } end
+    end
+  end
+  local function open(e)
     for _, s in ipairs(e.slots) do
       if not s.locked then return { box = e, action = "open", bag = s.bag, slot = s.slot } end
-    end
-    if FPO:CanPick(e, skill) and e.slots[1] then
-      local s = e.slots[1]
-      return { box = e, action = "pick", bag = s.bag, slot = s.slot }
     end
   end
   local chosen
   for _, e in ipairs(boxes) do if e.item == c.box then chosen = e end end
-  local t = chosen and step(chosen)
-  if t then return t end
-  for _, e in ipairs(boxes) do
-    if e ~= chosen then
-      t = step(e)
-      if t then t.skipped = chosen; return t end
+  for _, step in ipairs({ pick, open }) do
+    local t = chosen and step(chosen)
+    if t then return t end
+    for _, e in ipairs(boxes) do
+      if e ~= chosen then
+        t = step(e)
+        if t then
+          if chosen and step == pick then t.skipped = chosen end
+          return t
+        end
+      end
     end
   end
   local e = chosen or boxes[1]

@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Forever Poisons
-## Notes: Rogue poisons in one spot: a small bar to reapply them, and /fpo to keep stock, buy materials and craft. /fpo
+## Notes: Rogue poisons in one spot: a small bar to reapply them, a button that picks and opens lockboxes, and /fpo to keep stock, buy materials and craft. /fpo
 ## Author: You
-## Version: 0.1.1
+## Version: 0.2.0
 ## SavedVariables: ForeverPoisonsDB
 
 Data.lua

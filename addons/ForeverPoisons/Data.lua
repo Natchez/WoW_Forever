@@ -97,3 +97,48 @@ for i, m in ipairs(FPO.MATERIALS) do
   m.order = i
   FPO.isMaterial[m.id] = m
 end
+
+---------------------------------------------------------------------------
+-- Lockpicking
+--
+-- Boxes a rogue can pick, with the Lockpicking skill each needs. Names and
+-- skills checked against Wowhead's Forever data (nether.wowhead.com,
+-- dataEnv=16). The bag tooltip is the source of truth ("Locked",
+-- "Requires Lockpicking (N)"); this table is a fallback and lets a box you
+-- already picked count as one to open. Boxes you see locked in game that
+-- aren't listed here are learned into ForeverPoisonsDB.boxes.
+---------------------------------------------------------------------------
+
+FPO.PICK_LOCK = 1804          -- Pick Lock (spell)
+FPO.PICK_LOCK_EN = "Pick Lock"
+FPO.LOCKPICKING_EN = "Lockpicking"
+FPO.THIEVES_TOOLS = 5060      -- Pick Lock needs these in your bags
+
+FPO.LOCKBOXES = {
+  { item = 4632,  en = "Ornate Bronze Lockbox",    skill = 1 },
+  { item = 4633,  en = "Heavy Bronze Lockbox",     skill = 25 },
+  { item = 4634,  en = "Iron Lockbox",             skill = 70 },
+  { item = 4636,  en = "Strong Iron Lockbox",      skill = 125 },
+  { item = 4637,  en = "Steel Lockbox",            skill = 175 },
+  { item = 4638,  en = "Reinforced Steel Lockbox", skill = 225 },
+  { item = 5758,  en = "Mithril Lockbox",          skill = 225 },
+  { item = 5759,  en = "Thorium Lockbox",          skill = 225 },
+  { item = 5760,  en = "Eternium Lockbox",         skill = 225 },
+  { item = 16882, en = "Battered Junkbox",         skill = 1 },
+  { item = 16883, en = "Worn Junkbox",             skill = 70 },
+  { item = 16884, en = "Sturdy Junkbox",           skill = 175 },
+  { item = 16885, en = "Heavy Junkbox",            skill = 250 },
+  { item = 6354,  en = "Small Locked Chest",       skill = 1 },
+  { item = 6355,  en = "Sturdy Locked Chest",      skill = 70 },
+  { item = 13875, en = "Ironbound Locked Chest",   skill = 175 },
+  { item = 13918, en = "Reinforced Locked Chest",  skill = 250 },
+  { item = 7209,  en = "Tazan's Satchel",          skill = 1 },
+  { item = 7869,  en = "Lucius's Lockbox",         skill = 70 },
+  { item = 12033, en = "Thaurissan Family Jewels", skill = 275 },
+  { item = 6712,  en = "Practice Lock",            skill = 1 },
+}
+FPO.byBox = {}
+for i, b in ipairs(FPO.LOCKBOXES) do
+  b.order = i
+  FPO.byBox[b.item] = b
+end

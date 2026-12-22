@@ -11,6 +11,15 @@
 -- shown, hidden, moved or given a new macro out of combat: those changes
 -- wait for PLAYER_REGEN_ENABLED. Icons, text and the glow update any time.
 --
+-- A third icon, the lockpicking button, shows when you know Pick Lock and
+-- carry a locked (or picked, unopened) box:
+--   Left-click   picks the chosen box, then opens it, then the next one...
+--                ("/cast Pick Lock" + "/use <bag> <slot>", or "/use <bag> <slot>")
+--   Right-click  a menu of the boxes in your bags; picking one makes it the
+--                left-click box
+-- Its macro names a bag slot, so it's rebuilt on every bag change, and
+-- cleared when combat starts (bags can't be followed in combat).
+--
 -- Positioning: joins Blizzard's Edit Mode, with /fpo move as a fallback.
 
 local ADDON, ns = ...
@@ -34,6 +43,9 @@ local entries = {}
 local editing = false
 local pending = false   -- secure changes waiting for combat to end
 local states = {}       -- [slot] = latest WeaponState
+local lockBtn           -- the lockpicking button
+local lock = { boxes = {} } -- latest ScanBoxes() and LockTarget()
+local warned = {}       -- [itemID] = true once "needs N" was printed
 
 ---------------------------------------------------------------------------
 -- Position and scale (saved in UIParent units, like Forever Buffs)
@@ -104,6 +116,40 @@ local function showTooltip(b)
   GameTooltip:Show()
 end
 
+local function lockTooltip(b)
+  if editing then return end
+  GameTooltip:SetOwner(b, "ANCHOR_TOP")
+  local t = lock.target
+  if t and t.box then
+    if t.bag and GameTooltip.SetBagItem then
+      pcall(GameTooltip.SetBagItem, GameTooltip, t.bag, t.slot)
+    else
+      GameTooltip:SetText(t.box.name or FPO:ItemName(t.box.item), 1, 1, 1)
+    end
+    GameTooltip:AddLine(" ")
+    if InCombatLockdown() then
+      GameTooltip:AddLine("Left-click works again after the fight", 1, 0.42, 0.42)
+    elseif t.action == "pick" then
+      GameTooltip:AddLine(("Left-click: %s (%d locked)"):format(FPO.PickLockName(), t.box.locked), 0.5, 0.83, 0.42)
+      if FPO:BagCount(FPO.THIEVES_TOOLS) == 0 then
+        GameTooltip:AddLine(("You need %s"):format(FPO:ItemName(FPO.THIEVES_TOOLS, "Thieves' Tools")), 1, 0.42, 0.42)
+      end
+    elseif t.action == "open" then
+      GameTooltip:AddLine(("Left-click: open it (%d picked)"):format(t.box.open), 0.5, 0.83, 0.42)
+    else
+      GameTooltip:AddLine(("Needs Lockpicking %d (you have %s)"):format(t.blocked or 0, tostring(FPO:Char().lockSkill or "?")), 1, 0.42, 0.42)
+    end
+    if t.skipped then
+      GameTooltip:AddLine(("%s needs Lockpicking %d"):format(t.skipped.name or "?", t.skipped.skill or 0), 1, 0.42, 0.42)
+    end
+  else
+    GameTooltip:SetText("Lockpicking", 1, 1, 1)
+    GameTooltip:AddLine("No locked boxes in your bags", 0.66, 0.6, 0.48)
+  end
+  GameTooltip:AddLine("Right-click: choose a box", 0.66, 0.6, 0.48)
+  GameTooltip:Show()
+end
+
 ---------------------------------------------------------------------------
 -- The menu
 ---------------------------------------------------------------------------
@@ -137,11 +183,23 @@ local function makeEntry(i)
   e:SetScript("PostClick", function(self, _, down)
     if down then return end
     if self.poison and self.slot then FPO:Remember(self.slot, self.poison) end
+    if self.box then FPO:ChooseBox(self.box); warned[self.box] = nil end
     hideMenu()
     FPO:Changed()
   end)
   e:Hide()
   return e
+end
+
+local function placeMenu(b)
+  menu:ClearAllPoints()
+  local _, y = b:GetCenter()
+  if y and y > UIParent:GetHeight() / 2 then
+    menu:SetPoint("TOP", b, "BOTTOM", 0, -TIME_H - 4)
+  else
+    menu:SetPoint("BOTTOM", b, "TOP", 0, 4)
+  end
+  menu:Show()
 end
 
 local function openMenu(b)
@@ -156,7 +214,7 @@ local function openMenu(b)
     local e, r = entries[i], rows[i]
     if r then
       n = i
-      e.poison, e.slot = r.p, slot
+      e.poison, e.slot, e.box = r.p, slot, nil
       e.icon:SetTexture(FPO:ItemIcon(r.p.item))
       e.name:SetText(FPO:PoisonName(r.p))
       e.count:SetText(r.have)
@@ -181,14 +239,46 @@ local function openMenu(b)
   menu.title:SetText(n > 0 and ("Poison for your %s"):format(FPO.HAND[slot]) or "No poisons in your bags")
   menu:SetSize(MENU_W, 28 + math.max(n, 0) * ROW_H)
   menu.slot = slot
-  menu:ClearAllPoints()
-  local _, y = b:GetCenter()
-  if y and y > UIParent:GetHeight() / 2 then
-    menu:SetPoint("TOP", b, "BOTTOM", 0, -TIME_H - 4)
-  else
-    menu:SetPoint("BOTTOM", b, "TOP", 0, 4)
+  placeMenu(b)
+end
+
+-- Boxes in your bags: icon, name ("needs 175" in red when above your
+-- skill), count, a tick on the left-click box. Choosing is all it does, so
+-- the entries carry no secure action.
+local function openLockMenu(b)
+  if InCombatLockdown() then FPO:Print("the box menu can't open in combat."); return end
+  if menu:IsShown() and menu.slot == "lock" then menu:Hide(); return end
+  local rows = lock.boxes
+  local current = lock.target and lock.target.box
+  local n = 0
+  for i = 1, MENU_MAX do
+    local e, r = entries[i], rows[i]
+    e:SetAttribute("type", nil)
+    e:SetAttribute("macrotext", nil)
+    if r then
+      n = i
+      e.poison, e.slot, e.box = nil, nil, r.item
+      e.icon:SetTexture(r.icon or FPO:ItemIcon(r.item))
+      local name = r.name or FPO:ItemName(r.item)
+      if not FPO:CanPick(r) and r.open == 0 then
+        name = name .. (" |cffff5555needs %d|r"):format(r.skill or 0)
+      end
+      e.name:SetText(name)
+      e.count:SetText(r.count)
+      e.check:SetShown(current ~= nil and r.item == current.item)
+      e:Enable(); e.icon:SetDesaturated(false); e.name:SetTextColor(1, 1, 1); e.count:SetTextColor(1, 1, 1)
+      e:ClearAllPoints()
+      e:SetPoint("TOPLEFT", menu, "TOPLEFT", 6, -22 - (i - 1) * ROW_H)
+      e:Show()
+    else
+      e.poison, e.box = nil, nil
+      e:Hide()
+    end
   end
-  menu:Show()
+  menu.title:SetText(n > 0 and "Box to pick" or "No locked boxes in your bags")
+  menu:SetSize(MENU_W, 28 + n * ROW_H)
+  menu.slot = "lock"
+  placeMenu(b)
 end
 
 local function buildMenu()
@@ -225,8 +315,10 @@ end
 -- Bar buttons
 ---------------------------------------------------------------------------
 
+local BUTTON_NAME = { [16] = "ForeverPoisonsMainHand", [17] = "ForeverPoisonsOffHand", lock = "ForeverPoisonsLockpick" }
+
 local function makeButton(slot)
-  local b = CreateFrame("Button", slot == 16 and "ForeverPoisonsMainHand" or "ForeverPoisonsOffHand", holder, "SecureActionButtonTemplate")
+  local b = CreateFrame("Button", BUTTON_NAME[slot], holder, "SecureActionButtonTemplate")
   b.slot = slot
   b:SetSize(SIZE, SIZE)
   -- AnyDown too, so it works whichever way "cast on key down" is set
@@ -265,11 +357,28 @@ local function makeButton(slot)
 
   -- Left-click is the secure macro ("type1"); right-click has no secure
   -- action, so PostClick opens our menu instead.
-  b:SetScript("PostClick", function(self, button, down)
-    if down or button ~= "RightButton" or editing then return end
-    openMenu(self)
-  end)
-  b:SetScript("OnEnter", showTooltip)
+  if slot == "lock" then
+    b:SetScript("PostClick", function(self, button, down)
+      if down or editing then return end
+      if button == "RightButton" then openLockMenu(self); return end
+      -- Left-click with no macro: say why, once per box
+      if self.macroFor then return end
+      local t = lock.target
+      if InCombatLockdown() then
+        if not warned.combat then warned.combat = true; FPO:Print("lockpicking from the button waits until the fight is over.") end
+      elseif t and t.blocked and not warned[t.box.item] then
+        warned[t.box.item] = true
+        FPO:Print(("%s needs Lockpicking %d."):format(t.box.name or "That box", t.blocked))
+      end
+    end)
+    b:SetScript("OnEnter", lockTooltip)
+  else
+    b:SetScript("PostClick", function(self, button, down)
+      if down or button ~= "RightButton" or editing then return end
+      openMenu(self)
+    end)
+    b:SetScript("OnEnter", showTooltip)
+  end
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
   return b
 end
@@ -307,6 +416,48 @@ local function paint(b)
   end
 end
 
+-- The lockpicking button: box icon, how many of that kind on it, and under
+-- it what the next click does ("locked" = picks, "open" = opens)
+local function paintLock(b)
+  b.pulse:Stop(); b.glow:SetAlpha(0)
+  if editing then
+    b.icon:SetTexture(FPO:ItemIcon(16884)); b.icon:SetDesaturated(false)
+    b.count:SetText("3")
+    b.time:SetText("locked"); b.time:SetTextColor(1, 0.82, 0)
+    return
+  end
+  local t = lock.target
+  if not t then
+    b.icon:SetTexture(FPO:ItemIcon(16882)); b.icon:SetDesaturated(true)
+    b.count:SetText(""); b.time:SetText("")
+    return
+  end
+  b.icon:SetTexture(t.box.icon or FPO:ItemIcon(t.box.item))
+  b.count:SetText(t.box.count > 1 and t.box.count or "")
+  if t.action == "pick" then
+    b.icon:SetDesaturated(false)
+    b.time:SetText("locked"); b.time:SetTextColor(1, 0.82, 0)
+  elseif t.action == "open" then
+    b.icon:SetDesaturated(false)
+    b.time:SetText("open"); b.time:SetTextColor(0.5, 0.83, 0.42)
+  else
+    b.icon:SetDesaturated(true)
+    b.time:SetText(("needs %d"):format(t.blocked or 0)); b.time:SetTextColor(1, 0.42, 0.42)
+  end
+end
+
+local function setLockMacro(b, text)
+  b:SetAttribute("type", nil)
+  b:SetAttribute("type1", text and "macro" or nil)
+  b:SetAttribute("macrotext1", text)
+  b.macroFor = text
+end
+
+-- Is the lockpicking button wanted? (Knows Pick Lock, option on, a box in bags)
+local function lockWanted()
+  return FPO:GetSetting("showLock") and FPO:KnowsPickLock() and lock.target ~= nil
+end
+
 local function setMacro(b, p)
   b.poison = p
   b:SetAttribute("type", nil)
@@ -325,7 +476,7 @@ local function applySecure()
   local list = {}
   for _, slot in ipairs(FPO.SLOTS) do
     local b, st = buttons[slot], states[slot] or {}
-    if editing or st.weapon then
+    if editing or (show and st.weapon) then
       list[#list + 1] = b
       local p = FPO:ClickPoison(slot, st)
       if p ~= b.macroFor then setMacro(b, p) end
@@ -335,13 +486,22 @@ local function applySecure()
       b:Hide()
     end
   end
+  if editing or lockWanted() then
+    list[#list + 1] = lockBtn
+    local text = (not editing) and FPO:LockMacro(lock.target) or nil
+    if text ~= lockBtn.macroFor then setLockMacro(lockBtn, text) end
+    lockBtn:Show()
+  else
+    setLockMacro(lockBtn, nil)
+    lockBtn:Hide()
+  end
   for i, b in ipairs(list) do
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", holder, "TOPLEFT", PAD + (i - 1) * (SIZE + GAP), -PAD)
   end
   local n = math.max(#list, 1)
   holder:SetSize(PAD * 2 + n * SIZE + (n - 1) * GAP, PAD * 2 + SIZE + TIME_H)
-  if show and #list > 0 then holder:Show() else holder:Hide(); hideMenu() end
+  if #list > 0 then holder:Show() else holder:Hide(); hideMenu() end
 end
 
 local function readStates()
@@ -353,13 +513,29 @@ local function readStates()
   end
 end
 
+-- Boxes in bags and the lockpicking button's next step. Bag scans only
+-- happen on updates (bags, loot, casts), never on the once-a-second tick.
+local function readLock()
+  if FPO:GetSetting("showLock") and FPO:KnowsPickLock() then
+    lock.boxes = FPO:ScanBoxes()
+    lock.target = FPO:LockTarget(lock.boxes)
+  else
+    lock.boxes, lock.target = {}, nil
+  end
+end
+
 -- Full update (bags, gear, settings changed)
 function Bar:Update()
   if not holder then return end
   readStates()
+  readLock()
   applySecure()
   for _, slot in ipairs(FPO.SLOTS) do paint(buttons[slot]) end
+  paintLock(lockBtn)
 end
+
+-- For tests and /fpo debug
+function Bar:LockState() return lock end
 
 -- Once a second: countdowns, glow, alerts. In combat only visuals change.
 function Bar:Tick()
@@ -380,6 +556,13 @@ end
 function Bar:EnterCombat()
   -- Last moment before the lockdown: close the menu (it holds secure buttons)
   if menu and menu:IsShown() then menu:Hide() end
+  -- and drop the lockpicking macro: it names a bag slot, and bags can change
+  -- in combat while the macro can't. It comes back after the fight.
+  if lockBtn and lockBtn.macroFor and not InCombatLockdown() then
+    setLockMacro(lockBtn, nil)
+    pending = true
+  end
+  warned.combat = nil
 end
 
 function Bar:AfterCombat()
@@ -439,6 +622,7 @@ function Bar:Build()
   end
 
   for _, slot in ipairs(FPO.SLOTS) do buttons[slot] = makeButton(slot) end
+  lockBtn = makeButton("lock")
   buildMenu()
 
   -- Edit Mode box: blue, above the buttons, takes the drag
@@ -470,6 +654,7 @@ function Bar:Build()
     EventRegistry:RegisterCallback("EditMode.Exit", exitEdit, Bar)
   end
   FPO:OnSetting("showBar", function() Bar:Update() end)
+  FPO:OnSetting("showLock", function() Bar:Update() end)
   FPO:OnSetting("lowMinutes", function() Bar:Update() end)
   FPO:OnSetting("lowCharges", function() Bar:Update() end)
   Bar:Update()

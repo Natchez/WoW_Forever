@@ -1,8 +1,14 @@
-# Forever Poisons (v0.1.1)
+# Forever Poisons (v0.2.0)
 
-Rogue poisons in one spot. A small bar shows the poison on each weapon and puts it back with one click, and `/fpo` keeps your stock up: set how many of each poison to keep, and one button buys the materials at a vendor and crafts the batches.
+Rogue poisons in one spot. A small bar shows the poison on each weapon and puts it back with one click, a lockpicking button picks and opens the lockboxes in your bags, and `/fpo` keeps your stock up: set how many of each poison to keep, and one button buys the materials at a vendor and crafts the batches.
 
 Rogues only. On other classes it loads and does nothing.
+
+## What changed in 0.2.0
+- New lockpicking button on the bar, after the poison icons. It shows when you know Pick Lock and carry a locked box. Left-click picks the box, the next click opens it, then on to the next one. Right-click to choose which kind of box. See [Lockpicking](#lockpicking).
+- New option: **Show the lockpicking button** (on by default).
+- With **Show the poison bar** off, the lockpicking button can still show on its own.
+- Untested in game. If something is off, run `/fpo debug` and say what it prints.
 
 ## What changed in 0.1.1
 - Restock targets show one row per poison: the highest rank you know (Instant Poison III, not I, II and III).
@@ -20,7 +26,7 @@ Rogues only. On other classes it loads and does nothing.
 3. Log in on a rogue. The bar shows below the middle of the screen. Use Edit Mode or `/fpo move` to put it somewhere else.
 
 ## The poison bar
-Two icons: main hand and off hand. The off-hand icon only shows when you hold a weapon there.
+Two icons: main hand and off hand. The off-hand icon only shows when you hold a weapon there. A third icon, for lockboxes, is described under [Lockpicking](#lockpicking).
 - **Icon:** the poison on that weapon. Grey with "off" under it when there's none.
 - **Number on the icon:** charges left. Poisons without charges (Crippling) show none.
 - **Under the icon:** time left.
@@ -31,6 +37,19 @@ Two icons: main hand and off hand. The off-hand icon only shows when you hold a 
 WoW asks "Replace existing enchantment?" when a weapon already has a poison. Click Yes.
 
 Changes to what a click does (a new poison, a weapon swap) wait until you leave combat. The countdown, charges and glow keep updating in combat.
+
+## Lockpicking
+A third icon on the bar, after the poison icons. It only shows when you know Pick Lock and have a locked box in your bags (or a picked one you haven't opened yet). Edit Mode and `/fpo move` always show it, so you can place the bar.
+- **Icon:** the box the next click works on. The number is how many of that kind you carry.
+- **Under the icon:** what the next click does. "locked" (gold) means it picks the lock, "open" (green) means it opens a box you already picked. "needs 175" (red, icon greyed) means you can't pick any box you carry yet.
+- **Left-click:** casts Pick Lock on that box, or opens it if it's already picked. Keep clicking: pick, open (loot it), pick the next, open... When that kind runs out, it moves on to the next kind in your bags. If the box you chose needs more Lockpicking than you have, it picks another kind you can do instead (the tooltip says which it skipped); if there's none, clicking prints once what it needs.
+- **Right-click:** a menu of the boxes in your bags with icon, name and count. A red "needs 175" marks boxes above your Lockpicking skill. A tick marks the current one. Pick one to make it the left-click box (saved per character). Not in combat.
+
+Pick Lock needs Thieves' Tools in your bags; the tooltip warns when you have none.
+
+The button's click names a bag slot, so it follows your bags after every change. When a fight starts the click is switched off (bags can't be followed in combat) and comes back when it ends.
+
+Boxes are found from the bag tooltip ("Locked", "Requires Lockpicking (N)"), so any locked box counts. Known lockboxes, junkboxes and locked chests are also listed in the addon, which lets a picked one count as "open". A box it hasn't seen before counts as picked only once it has seen it locked.
 
 ## Moving the bar
 - **Edit Mode** (Esc > Edit Mode): the bar shows in a blue box labelled "Forever Poisons". Drag it.
@@ -65,6 +84,7 @@ When a poison wears off, or gets low (once per poison), you get one line. If **S
 ## Options
 Under the window's gear button (or `/fpo options`):
 - Show the poison bar
+- Show the lockpicking button
 - Low when less time than (2, 5, 10 or 15 minutes)
 - Low when fewer charges than (off, 5, 10, 20 or 30)
 - Alert when a poison wears off or gets low
@@ -81,10 +101,11 @@ Under the window's gear button (or `/fpo options`):
 - `/fpo debug` prints errors in chat. Turn this on if something looks wrong.
 
 ## Saved data
-Everything is in `ForeverPoisonsDB`, for your whole account: settings, the bar's spot, the last vendor prices, and for each rogue their keep targets, left-click poisons, known recipes, Poisons skill and bag counts. Nothing is sent anywhere. Errors it catches are saved to `ForeverPoisonsDB.errors` (the last 40), so an uploaded `ForeverPoisons.lua` shows what failed.
+Everything is in `ForeverPoisonsDB`, for your whole account: settings, the bar's spot, the last vendor prices, locked boxes seen that the addon didn't list, and for each rogue their keep targets, left-click poisons, chosen box, known recipes, Poisons and Lockpicking skill and bag counts. Nothing is sent anywhere. Errors it catches are saved to `ForeverPoisonsDB.errors` (the last 40), so an uploaded `ForeverPoisons.lua` shows what failed.
 
 ## Limits
 - Untested in game at release.
 - The weapon's poison is found from the game's enchant ID and the weapon tooltip. The tooltip match uses poison names, so it works best in English.
 - "To make" assumes one poison per craft, as on Classic.
 - Buying doesn't check bag space.
+- The lockpicking button reads the Lockpicking skill from your skill list; boxes match by tooltip text from the game's own strings, with English fallbacks.

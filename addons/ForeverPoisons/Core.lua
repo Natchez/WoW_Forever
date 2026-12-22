@@ -1,7 +1,7 @@
 -- Forever Poisons: core
 -- Settings, saved data, reading your weapons and bags, the restock plan
--- (what to make, what to buy, what it costs), buying and crafting, alerts,
--- events and /fpo. Bar.lua draws the poison bar, Panel.lua the /fpo window.
+-- (what to make, what to buy, what it costs), buying and crafting, the boxes
+-- the lockpicking button picks and opens, alerts, events and /fpo. Bar.lua draws the poison bar, Panel.lua the /fpo window.
 --
 -- Only runs for rogues. Other characters load the files and stop at login,
 -- leaving the saved data alone.
@@ -28,6 +28,7 @@ _G.ForeverPoisons = FPO
 
 FPO.SETTINGS = {
   { group = "Bar",    key = "showBar",    label = "Show the poison bar", default = true },
+  { group = "Bar",    key = "showLock",   label = "Show the lockpicking button", default = true },
   { group = "Bar",    key = "lowMinutes", label = "Low when less time than", default = 5,
     choices = { { 2, "2 min" }, { 5, "5 min" }, { 10, "10 min" }, { 15, "15 min" } } },
   { group = "Bar",    key = "lowCharges", label = "Low when fewer charges than", default = 10,
@@ -103,9 +104,11 @@ end
 -- Saved data: ForeverPoisonsDB (account-wide)
 --   settings  {key = value}     prices {itemID = copper each, last vendor seen}
 --   point     bar position      panelPoint  /fpo window position
+--   boxes     {itemID = Lockpicking skill} boxes seen locked that Data.lua lacks
 --   chars["Name-Realm"] = { name, class, level, skill, skillMax, keep = {itemID = n},
 --     slot = {[16] = itemID, [17] = itemID}, known = {spellID = true},
---     bags = {itemID = count}, seen = time() }
+--     bags = {itemID = count}, seen = time(), lockSkill, lockSkillMax,
+--     box = itemID (the lockpicking button's chosen box) }
 ---------------------------------------------------------------------------
 
 function FPO:DB()
@@ -125,6 +128,7 @@ function FPO:DB()
   db.settings = db.settings or {}
   db.prices = db.prices or {}
   db.chars = db.chars or {}
+  db.boxes = db.boxes or {}
   return db
 end
 
@@ -201,7 +205,7 @@ function FPO:ItemName(id, fallback)
   if type(n) == "string" and n ~= "" then return n end
   if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
   if fallback then return fallback end
-  local p = FPO.byItem[id] or FPO.isMaterial[id]
+  local p = FPO.byItem[id] or FPO.isMaterial[id] or FPO.byBox[id]
   return p and p.en or ("item " .. tostring(id))
 end
 
@@ -269,6 +273,8 @@ local function poisonsSkillName()
 end
 FPO.PoisonsSkillName = poisonsSkillName
 
+-- Poisons and Lockpicking ranks from the skill list. Lockpicking's name in
+-- your language is learned from a box tooltip ("Requires Lockpicking (25)").
 function FPO:ScanSkill()
   local c = FPO:Char()
   local want = poisonsSkillName()
@@ -276,9 +282,12 @@ function FPO:ScanSkill()
     for i = 1, (safe(GetNumSkillLines()) or 0) do
       local name, isHeader, _, rank, _, _, max = GetSkillLineInfo(i)
       name = safe(name)
-      if name and not safe(isHeader) and (name == want or name == FPO.POISONS_EN) then
-        c.skill, c.skillMax = tonumber(safe(rank)), tonumber(safe(max))
-        return
+      if name and not safe(isHeader) then
+        if name == want or name == FPO.POISONS_EN then
+          c.skill, c.skillMax = tonumber(safe(rank)), tonumber(safe(max))
+        elseif name == FPO.LOCKPICKING_EN or name == FPO.lockSkillName then
+          c.lockSkill, c.lockSkillMax = tonumber(safe(rank)), tonumber(safe(max))
+        end
       end
     end
   end
@@ -531,6 +540,224 @@ end
 -- secure attributes (no protected calls from our code).
 function FPO:ApplyMacro(p, slot)
   return ("/use %s\n/use %d"):format(FPO:PoisonName(p), slot)
+end
+
+---------------------------------------------------------------------------
+-- Lockpicking: boxes in your bags, and what the lockpicking button does
+---------------------------------------------------------------------------
+
+local function pickLockName()
+  local id = FPO.PICK_LOCK
+  local ok, n = pcall(function()
+    if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
+    if GetSpellInfo then return (GetSpellInfo(id)) end
+  end)
+  n = ok and safe(n)
+  if type(n) == "string" and n ~= "" then return n end
+  return FPO.PICK_LOCK_EN
+end
+FPO.PickLockName = pickLockName
+
+function FPO:KnowsPickLock() return isKnownSpell(FPO.PICK_LOCK) end
+
+-- A Lua pattern from one of Blizzard's format strings:
+-- "Requires %s (%d)" -> "^Requires (.+) %((%d+)%)$"
+local function patternFrom(fmt)
+  fmt = fmt:gsub("%%%d%$", "%%")                      -- "%1$s" -> "%s"
+  fmt = fmt:gsub("([%(%)%.%[%]%*%+%-%?%^%$])", "%%%1") -- escape magic characters
+  fmt = fmt:gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
+  return "^" .. fmt .. "$"
+end
+FPO.PatternFrom = patternFrom
+
+local function cleanLine(t)
+  t = t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  return (t:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+-- Reads a bag item's tooltip lines.
+-- Returns { locked, openable, skill (N from "Requires Lockpicking (N)"), skillName }
+function FPO.ParseBoxLines(lines)
+  local out = {}
+  local LOCKED = _G.LOCKED or "Locked"
+  local OPEN = _G.ITEM_OPENABLE or "<Right Click to Open>"
+  local req = patternFrom(_G.ITEM_MIN_SKILL or "Requires %s (%d)")
+  for _, raw in ipairs(lines or {}) do
+    -- One tooltip line can hold several ("Locked\nRequires Lockpicking (1)")
+    for t in (raw .. "\n"):gmatch("(.-)\n") do
+      t = cleanLine(t)
+      if t == LOCKED or t == "Locked" then
+        out.locked = true
+      elseif t == OPEN or t == "<Right Click to Open>" then
+        out.openable = true
+      else
+        local name, n = t:match(req)
+        if not name then name, n = t:match("^Requires (.+) %((%d+)%)$") end
+        if name and not tonumber(n) and tonumber(name) then name, n = n, name end
+        if name and tonumber(n) then out.skill, out.skillName = tonumber(n), name end
+      end
+    end
+  end
+  return out
+end
+
+local function bagLines(bag, slot)
+  local out = {}
+  if C_TooltipInfo and C_TooltipInfo.GetBagItem then
+    local ok, data = pcall(C_TooltipInfo.GetBagItem, bag, slot)
+    if ok and type(data) == "table" and type(data.lines) == "table" then
+      for _, line in ipairs(data.lines) do
+        local t = safe(line.leftText)
+        if type(t) == "string" then out[#out + 1] = t end
+      end
+      if #out > 0 then return out end
+    end
+  end
+  if not scanTip then
+    scanTip = CreateFrame("GameTooltip", "ForeverPoisonsScanTip", nil, "GameTooltipTemplate")
+  end
+  scanTip:SetOwner(WorldFrame, "ANCHOR_NONE")
+  scanTip:ClearLines()
+  pcall(scanTip.SetBagItem, scanTip, bag, slot)
+  for i = 1, (scanTip:NumLines() or 0) do
+    local fs = _G["ForeverPoisonsScanTipTextLeft" .. i]
+    local t = fs and safe(fs:GetText())
+    if type(t) == "string" then out[#out + 1] = t end
+  end
+  scanTip:Hide()
+  return out
+end
+
+local function numSlots(bag)
+  local f = (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
+  if not f then return 0 end
+  local ok, n = pcall(f, bag)
+  return (ok and tonumber(safe(n))) or 0
+end
+
+-- { id, count, icon, name, hasLoot } or nil for an empty slot
+local function slotInfo(bag, slot)
+  if C_Container and C_Container.GetContainerItemInfo then
+    local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+    if not ok or type(info) ~= "table" then return nil end
+    local id = tonumber(safe(info.itemID))
+    if not id then return nil end
+    return { id = id, count = tonumber(safe(info.stackCount)) or 1, icon = safe(info.iconFileID),
+             name = safe(info.itemName), hasLoot = safe(info.hasLoot) and true or false }
+  end
+  if GetContainerItemInfo then
+    local ok, icon, count, _, _, _, lootable, link, _, _, id = pcall(GetContainerItemInfo, bag, slot)
+    if not ok then return nil end
+    id = tonumber(safe(id))
+    link = safe(link)
+    if not id and type(link) == "string" then id = tonumber(link:match("|Hitem:(%d+)")) end
+    if not id then return nil end
+    return { id = id, count = tonumber(safe(count)) or 1, icon = safe(icon), hasLoot = safe(lootable) and true or false }
+  end
+end
+
+-- Items whose tooltip showed they aren't boxes (an item never becomes Locked)
+local notBox = {}
+
+-- Every box in your bags, one entry per kind, in bag order:
+--   { item, name, icon, count, skill, locked = n, open = n,
+--     slots = { {bag, slot, locked}, ... } }
+-- A box counts when its tooltip says Locked, or when it's a known box (Data.lua
+-- or seen locked before) that has been picked and waits to be opened.
+function FPO:ScanBoxes()
+  local db = FPO:DB()
+  local out, byId = {}, {}
+  for bag = 0, (NUM_BAG_SLOTS or 4) do
+    for slot = 1, numSlots(bag) do
+      local it = slotInfo(bag, slot)
+      if it and not notBox[it.id] then
+        local lines = bagLines(bag, slot)
+        local t = FPO.ParseBoxLines(lines)
+        local known, learned = FPO.byBox[it.id], db.boxes[it.id]
+        if t.locked and t.skillName and FPO.lockSkillName ~= t.skillName then
+          FPO.lockSkillName = t.skillName
+          if not FPO:Char().lockSkill then FPO:ScanSkill() end
+        end
+        if t.locked and not known then db.boxes[it.id] = t.skill or learned or 1 end
+        if t.locked or known or learned then
+          -- No tooltip at all: guess from the bag's loot flag
+          local locked = t.locked and true or false
+          if #lines == 0 then locked = not it.hasLoot end
+          local e = byId[it.id]
+          if not e then
+            e = { item = it.id, name = it.name or FPO:ItemName(it.id), icon = it.icon or FPO:ItemIcon(it.id),
+                  count = 0, locked = 0, open = 0, slots = {} }
+            byId[it.id] = e
+            out[#out + 1] = e
+          end
+          e.skill = e.skill or t.skill or (known and known.skill) or (type(learned) == "number" and learned) or nil
+          e.count = e.count + it.count
+          if locked then e.locked = e.locked + it.count else e.open = e.open + it.count end
+          e.slots[#e.slots + 1] = { bag = bag, slot = slot, locked = locked }
+        elseif #lines > 1 then
+          -- (one line can be "Retrieving item information": ask again later)
+          notBox[it.id] = true
+        end
+      end
+    end
+  end
+  return out
+end
+
+-- Can you pick this box? (Unknown skill on either side: assume yes.)
+function FPO:CanPick(e, skill)
+  if skill == nil then skill = FPO:Char().lockSkill end
+  return not skill or (e.skill or 0) <= skill
+end
+
+-- What the lockpicking button's left-click does next:
+--   { box, action = "open" | "pick", bag, slot, skipped = chosen box that needs more skill }
+--   { box, blocked = skill needed }  nothing you can pick or open
+--   nil                              no boxes in your bags
+-- Opens a picked box before picking another, so clicks go pick, open, pick...
+-- Stays on the box kind you chose; when none are left (or it needs more
+-- skill), moves on to the next kind in your bags.
+function FPO:LockTarget(boxes, skill)
+  boxes = boxes or FPO:ScanBoxes()
+  if #boxes == 0 then return nil end
+  local c = FPO:Char()
+  if skill == nil then skill = c.lockSkill end
+  local function step(e)
+    for _, s in ipairs(e.slots) do
+      if not s.locked then return { box = e, action = "open", bag = s.bag, slot = s.slot } end
+    end
+    if FPO:CanPick(e, skill) and e.slots[1] then
+      local s = e.slots[1]
+      return { box = e, action = "pick", bag = s.bag, slot = s.slot }
+    end
+  end
+  local chosen
+  for _, e in ipairs(boxes) do if e.item == c.box then chosen = e end end
+  local t = chosen and step(chosen)
+  if t then return t end
+  for _, e in ipairs(boxes) do
+    if e ~= chosen then
+      t = step(e)
+      if t then t.skipped = chosen; return t end
+    end
+  end
+  local e = chosen or boxes[1]
+  return { box = e, blocked = e.skill or 0 }
+end
+
+-- Secure macro text for a LockTarget: Pick Lock and then the box's bag slot
+-- (while Pick Lock waits for a target, "/use bag slot" picks that item), or
+-- just "/use bag slot" to open a picked box.
+function FPO:LockMacro(t)
+  if not t or not t.action then return nil end
+  if t.action == "pick" then
+    return ("/cast %s\n/use %d %d"):format(pickLockName(), t.bag, t.slot)
+  end
+  return ("/use %d %d"):format(t.bag, t.slot)
+end
+
+function FPO:ChooseBox(item)
+  FPO:Char().box = item
 end
 
 ---------------------------------------------------------------------------
@@ -969,7 +1196,17 @@ end
 function H.BAG_UPDATE_DELAYED()
   FPO.busyUntil = 0
   FPO:SaveBags()
+  -- Right away, not throttled: the lockpicking button's macro names a bag
+  -- slot, so it must follow the bags before the next click
+  if FPO.Bar then FPO:Try("bar update", FPO.Bar.Update, FPO.Bar) end
   FPO:Changed()
+end
+function H.LOOT_CLOSED() FPO:Changed() end
+function H.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
+  if safe(unit) ~= "player" or safe(spellID) ~= FPO.PICK_LOCK then return end
+  -- The box's tooltip drops "Locked" a moment after the cast
+  C_Timer.After(0.3, function() FPO:Changed() end)
+  C_Timer.After(1, function() FPO:Changed() end)
 end
 function H.UNIT_INVENTORY_CHANGED(unit) if safe(unit) == "player" then FPO:Changed() end end
 H.PLAYER_EQUIPMENT_CHANGED = function() FPO:Changed() end
@@ -988,7 +1225,7 @@ H.TRADE_SKILL_LIST_UPDATE = H.TRADE_SKILL_SHOW
 H.TRADE_SKILL_UPDATE = H.TRADE_SKILL_SHOW
 function H.GET_ITEM_INFO_RECEIVED(id)
   id = safe(id)
-  if id and (FPO.byItem[id] or FPO.isMaterial[id]) then FPO:ResetNames(); FPO:Changed() end
+  if id and (FPO.byItem[id] or FPO.isMaterial[id] or FPO.byBox[id]) then FPO:ResetNames(); FPO:Changed() end
 end
 function H.UNIT_SPELLCAST_STOP(unit)
   if safe(unit) ~= "player" then return end
@@ -1017,7 +1254,7 @@ end
 
 local UNIT_EVENTS = {
   UNIT_INVENTORY_CHANGED = true, UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_START = true,
-  UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_FAILED = true,
+  UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_FAILED = true, UNIT_SPELLCAST_SUCCEEDED = true,
 }
 
 ev:SetScript("OnEvent", function(_, event, ...)

@@ -45,6 +45,14 @@ FMG.FOOD = {
   { rank = 7, spell = 28612, item = 22895, level = 60, en = "Conjured Cinnamon Roll" },
 }
 
+-- Mana gems: unique (one of each kind), single use, 2 min shared cooldown
+FMG.GEMS = {
+  { rank = 1, spell = 759,   item = 5514, level = 28, en = "Mana Agate" },
+  { rank = 2, spell = 3552,  item = 5513, level = 38, en = "Mana Jade" },
+  { rank = 3, spell = 10053, item = 8007, level = 48, en = "Mana Citrine" },
+  { rank = 4, spell = 10054, item = 8008, level = 58, en = "Mana Ruby" },
+}
+
 FMG.CONJURE_EN = { water = "Conjure Water", food = "Conjure Food" }
 
 FMG.RUNE_TELEPORT = 17031
@@ -84,3 +92,4 @@ for _, r in ipairs(FMG.REAGENTS) do FMG.byReagent[r.id] = r end
 FMG.byConjured = {}
 for _, r in ipairs(FMG.WATER) do FMG.byConjured[r.item] = r; r.kind = "water" end
 for _, r in ipairs(FMG.FOOD) do FMG.byConjured[r.item] = r; r.kind = "food" end
+for _, r in ipairs(FMG.GEMS) do FMG.byConjured[r.item] = r; r.kind = "gem" end

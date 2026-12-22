@@ -11,6 +11,12 @@
 --     Shift-click  conjure one (whichever is furthest below its top-up target)
 --     Right-click  open the Mage Kit window
 --     Glows when your duo partner asks for water, or you're running low.
+--   Mana gem (third, once you know Conjure Mana Agate)
+--     Left-click   use your best gem (works in combat; the macro lists every
+--                  gem you hold, best first, so the next click after the
+--                  cooldown uses the next one). No gem: conjures one.
+--     Shift-click  conjure the best gem you know and don't carry
+--     Shows the 2 minute cooldown and how many gems you carry.
 --
 -- Both buttons with spells or macros are SecureActionButtons, so a click
 -- casts or uses items without the addon calling anything protected. Their
@@ -37,11 +43,12 @@ local THEME = {
 local ORANGE = { 1, 0.6, 0.25 }
 
 local holder, overlay, flyout
-local travelBtn, foodBtn
+local travelBtn, foodBtn, gemBtn
 local cities = {}       -- flyout buttons: 1-3 teleports, 4-6 portals
 local editing = false
 local pending = false
 local food = {}         -- latest FoodState()
+local gems = {}         -- latest GemState()
 
 ---------------------------------------------------------------------------
 -- What left-click eats and drinks (pure logic, tested)
@@ -101,6 +108,31 @@ function FMG:FoodState(hpFull, manaFull)
   st.conjureKind = pick and pick.kind
   local limit = FMG:GetSetting("lowWater") or 0
   st.low = limit > 0 and ((w.best and st.nWater < limit) or (f.best and st.nFood < limit)) and true or false
+  return st
+end
+
+-- Mana gems: which you carry (best first), the best you know, the best you
+-- know but don't carry, and what each click does.
+function FMG:GemState(known, count)
+  known = known or function(id) return FMG:Known(id) end
+  count = count or function(id) return FMG:BagCount(id) end
+  local st = { held = {} }
+  for i = #FMG.GEMS, 1, -1 do
+    local g = FMG.GEMS[i]
+    local has = count(g.item) > 0
+    if has then st.held[#st.held + 1] = g end
+    if known(g.spell) then
+      st.best = st.best or g
+      if not has and not st.missing then st.missing = g end
+    end
+  end
+  st.known = st.best ~= nil
+  if #st.held > 0 then
+    local lines = {}
+    for _, g in ipairs(st.held) do lines[#lines + 1] = ("/use item:%d"):format(g.item) end
+    st.macro = table.concat(lines, "\n")
+  end
+  st.conjure = st.missing and st.missing.spell or nil
   return st
 end
 
@@ -339,6 +371,36 @@ local function foodTooltip(self)
   GameTooltip:Show()
 end
 
+local function gemCooldown(item)
+  local fn = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+  if not fn or not item then return 0, 0 end
+  local ok, start, dur = pcall(fn, item)
+  start, dur = ok and tonumber(safe(start)) or 0, ok and tonumber(safe(dur)) or 0
+  return start, dur
+end
+
+local function gemTooltip(self)
+  if editing then return end
+  local st = gems
+  GameTooltip:SetOwner(self, "ANCHOR_TOP")
+  GameTooltip:SetText("Mana gem", 1, 1, 1)
+  for _, g in ipairs(st.held or {}) do line(FMG:ItemName(g.item, g.en), { 1, 0.82, 0 }) end
+  local start, dur = gemCooldown(st.held and st.held[1] and st.held[1].item)
+  if dur > 1.5 then
+    line(("Ready in %d sec"):format(math.ceil(start + dur - GetTime())), RED)
+  end
+  if st.macro then
+    line("Left-click: use the best gem", GREEN)
+    if st.conjure and not InCombatLockdown() then
+      line(("Shift-click: conjure %s"):format(FMG:ItemName(st.missing.item, st.missing.en)), GREEN)
+    end
+  elseif st.conjure then
+    if InCombatLockdown() then line("Conjuring waits until the fight is over", RED)
+    else line(("Left-click: conjure %s"):format(FMG:ItemName(st.missing.item, st.missing.en)), GREEN) end
+  end
+  GameTooltip:Show()
+end
+
 ---------------------------------------------------------------------------
 -- Update: secure part out of combat, paint any time
 ---------------------------------------------------------------------------
@@ -368,12 +430,48 @@ local function applySecure()
     foodBtn:SetAttribute("shift-type1", sc and "spell" or nil)
     foodBtn:SetAttribute("shift-spell1", sc)
   end
+  -- Mana gem: shown once you know a gem spell (or carry one)
+  gems = FMG:GemState()
+  local gkey = editing and "edit" or ((gems.macro or "") .. "|" .. tostring(gems.conjure))
+  if gemBtn.secureFor ~= gkey then
+    gemBtn.secureFor = gkey
+    gemBtn:SetAttribute("type", nil)
+    if editing then
+      gemBtn:SetAttribute("type1", nil); gemBtn:SetAttribute("macrotext1", nil); gemBtn:SetAttribute("spell1", nil)
+    elseif gems.macro then
+      gemBtn:SetAttribute("type1", "macro"); gemBtn:SetAttribute("macrotext1", gems.macro); gemBtn:SetAttribute("spell1", nil)
+    else
+      gemBtn:SetAttribute("type1", gems.conjure and "spell" or nil); gemBtn:SetAttribute("spell1", gems.conjure); gemBtn:SetAttribute("macrotext1", nil)
+    end
+    local sc = (not editing and gems.macro) and gems.conjure or nil
+    gemBtn:SetAttribute("shift-type1", sc and "spell" or nil)
+    gemBtn:SetAttribute("shift-spell1", sc)
+  end
+  local showGem = editing or gems.known or #gems.held > 0
+  gemBtn:SetShown(showGem)
+  local n = showGem and 3 or 2
+  holder:SetSize(PAD * 2 + SIZE * n + GAP * (n - 1), PAD * 2 + SIZE)
   if wanted() then holder:Show() else holder:Hide(); hideFlyout() end
   if flyout:IsShown() then layoutFlyout() end
 end
 
+local function paintGem()
+  local st = gems
+  local g = (st.held and st.held[1]) or st.best or FMG.GEMS[1]
+  gemBtn.icon:SetTexture(FMG:ItemIcon(g.item))
+  local none = not editing and #(st.held or {}) == 0
+  gemBtn.icon:SetDesaturated(none)
+  gemBtn.icon:SetAlpha(none and 0.6 or 1)
+  local n = editing and 2 or #(st.held or {})
+  gemBtn.count:SetText(n > 1 and n or "")
+  local start, dur = gemCooldown(not editing and st.held and st.held[1] and st.held[1].item)
+  if dur > 1.5 and gemBtn.cd.SetCooldown then gemBtn.cd:SetCooldown(start, dur)
+  elseif gemBtn.cd.Clear then gemBtn.cd:Clear() end
+end
+
 local function paint()
   if not holder then return end
+  paintGem()
   -- Travel: faction capital icon, rune count, blue glow when asked for a port
   travelBtn.icon:SetTexture(FMG:SpellIcon(FMG:Faction() == "Alliance" and 3561 or 3567))
   travelBtn.count:SetText(editing and "4" or FMG:BagCount(FMG.RUNE_TELEPORT))
@@ -417,7 +515,8 @@ function Bar:AfterCombat()
 end
 
 -- For tests
-function Bar:Buttons() return travelBtn, foodBtn, cities, flyout end
+function Bar:Buttons() return travelBtn, foodBtn, cities, flyout, gemBtn end
+function Bar:Gems() return gems end
 function Bar:State() return food end
 function Bar:OpenTravel() openFlyout() end
 
@@ -497,6 +596,14 @@ function Bar:Build()
     if button == "RightButton" then FMG:TogglePanel() end
   end)
   foodBtn:SetScript("OnEnter", foodTooltip)
+
+  -- Mana gem: secure; left = use (or conjure), shift-left = conjure
+  gemBtn = makeIcon("ForeverMageBarGem", holder, SIZE, true)
+  gemBtn:SetPoint("TOPLEFT", foodBtn, "TOPRIGHT", GAP, 0)
+  gemBtn.cd = CreateFrame("Cooldown", nil, gemBtn, "CooldownFrameTemplate")
+  gemBtn.cd:SetAllPoints()
+  gemBtn:SetScript("OnEnter", gemTooltip)
+  gemBtn:Hide()
 
   buildFlyout()
 

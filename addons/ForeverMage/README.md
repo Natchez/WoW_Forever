@@ -1,8 +1,11 @@
-# Forever Mage (v0.2.0)
+# Forever Mage (v0.2.1)
 
-A mage kit in one spot. `/fmage` shows your conjured water and food with a button that tops them up one cast at a time and another that trades them to your target, plus your reagents with keep amounts and a one-click restock at a reagent vendor. A small mage bar stays on screen: one icon for teleports and portals, one that eats and drinks in a click.
+A mage kit in one spot. `/fmage` shows your conjured water and food with a button that tops them up one cast at a time and another that trades them to your target, plus your reagents with keep amounts and a one-click restock at a reagent vendor. A small mage bar stays on screen: one icon for teleports and portals, one that eats and drinks in a click, and one for your mana gem.
 
 Mages only. On other classes it loads and does nothing.
+
+## What changed in 0.2.1
+- A **mana gem** icon on the mage bar, once you know Conjure Mana Agate (level 28). Left-click uses your best gem, in combat too; with no gem it conjures one. Shows the 2 minute cooldown.
 
 ## What changed in 0.2.0
 - New **mage bar**: two icons on screen. Travel pops up a row of city icons; food & water eats and drinks in one click (right-click opens the window, shift-click conjures). See "Mage bar" below.
@@ -50,6 +53,11 @@ Two icons in a small box. Move it with Edit Mode (a blue box labelled "Forever M
 - **Shift-click:** conjures one, whichever is further below its top-up target.
 - **Right-click:** opens or closes the Mage Kit window.
 - It glows orange when your duo partner asks for water, or when you're under the low limit (the count turns orange too).
+
+**Mana gem (third icon).** Shows once you know Conjure Mana Agate (level 28). Gems are single use, you can carry one of each kind, and they share a 2 minute cooldown, which the icon shows as a sweep.
+- **Left-click:** uses your best gem. This works in combat. When you carry more than one, the click tries them best first, so after the cooldown the next click uses the next gem. With no gem it conjures one (out of combat).
+- **Shift-click:** conjures the best gem you know and aren't carrying, so you can keep one of each.
+- The number on it is how many gems you carry; it's faded when you have none.
 
 In combat the counts keep updating, but what a click does only changes after the fight (WoW doesn't allow it sooner). You can't eat, drink or teleport in combat anyway, and the travel row can't open in a fight.
 

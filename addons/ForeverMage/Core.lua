@@ -833,6 +833,7 @@ function H.SPELLS_CHANGED()
 end
 H.LEARNED_SPELL_IN_TAB = H.SPELLS_CHANGED
 function H.PLAYER_TARGET_CHANGED() FMG:Changed() end
+function H.BAG_UPDATE_COOLDOWN() FMG:Changed() end -- mana gem cooldown on the bar
 function H.GET_ITEM_INFO_RECEIVED(id)
   id = safe(id)
   if id and (FMG.byReagent[id] or FMG.byConjured[id]) then FMG:Changed() end

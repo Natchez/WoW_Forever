@@ -611,13 +611,36 @@ end
 
 -- The poisons a character's table lists: in bags, known, or with a target
 function FPO:ListedPoisons(c, count)
-  local out = {}
+  -- One row per family: its highest rank you know and can use. A family you
+  -- know no recipe for shows its highest rank in bags (or with a target).
   local level = c.level or 60
+  local best, order = {}, {}
   for _, p in ipairs(FPO.POISONS) do
     local have = count(p.item)
-    if have > 0 or (c.keep[p.item] or 0) > 0 or (c.known[p.spell] and p.level <= level) then
-      out[#out + 1] = { p = p, have = have, keep = c.keep[p.item] or 0 }
+    local known = (c.known[p.spell] and p.level <= level) and true or false
+    local listed = known or have > 0 or (c.keep[p.item] or 0) > 0
+    if listed then
+      local b = best[p.family]
+      if not b then order[#order + 1] = p.family end
+      if not b or (known and not b.known) or (known == b.known and p.level > b.p.level) then
+        best[p.family] = { p = p, known = known }
+      end
     end
+  end
+  local out = {}
+  for _, fam in ipairs(order) do
+    local p = best[fam].p
+    out[#out + 1] = { p = p, have = count(p.item), keep = c.keep[p.item] or 0 }
+  end
+  return out
+end
+
+-- Every poison in your bags, any rank (for the right-click menu)
+function FPO:BagPoisons()
+  local out = {}
+  for _, p in ipairs(FPO.POISONS) do
+    local have = FPO:BagCount(p.item)
+    if have > 0 then out[#out + 1] = { p = p, have = have } end
   end
   return out
 end

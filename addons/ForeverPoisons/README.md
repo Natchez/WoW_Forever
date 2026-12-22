@@ -1,8 +1,14 @@
-# Forever Poisons (v0.1.0)
+# Forever Poisons (v0.1.1)
 
 Rogue poisons in one spot. A small bar shows the poison on each weapon and puts it back with one click, and `/fpo` keeps your stock up: set how many of each poison to keep, and one button buys the materials at a vendor and crafts the batches.
 
 Rogues only. On other classes it loads and does nothing.
+
+## What changed in 0.1.1
+- Restock targets show one row per poison: the highest rank you know (Instant Poison III, not I, II and III).
+- How many you carry now sits on each restock icon, in place of the "In bags" column.
+- The right-click menu only lists poisons you have in your bags.
+- A gear button next to the close button opens Options (click it again to go back), in place of the character and Options buttons.
 
 ## What changed in 0.1.0 (first release)
 - New addon. The poison bar, the `/fpo` window with restock targets, step-by-step buying and crafting, alerts, and Options.
@@ -20,7 +26,7 @@ Two icons: main hand and off hand. The off-hand icon only shows when you hold a 
 - **Under the icon:** time left.
 - **Orange glow:** under 5 minutes or under 10 charges. Both limits are in Options.
 - **Left-click:** puts the same poison on that weapon again. With no poison on, it uses the one you last had there.
-- **Right-click:** a small menu of your poisons with icon, name and how many you carry. A tick marks the one on now; poisons you have none of are greyed out. Pick one to put it on, and it becomes that hand's left-click poison. The menu can't open in combat (WoW doesn't allow it); it closes with Escape, when the mouse leaves it for a few seconds, or when a fight starts.
+- **Right-click:** a small menu of your poisons with icon, name and how many you carry. Only poisons in your bags show, any rank. A tick marks the one on now. Pick one to put it on, and it becomes that hand's left-click poison. The menu can't open in combat (WoW doesn't allow it); it closes with Escape, when the mouse leaves it for a few seconds, or when a fight starts.
 
 WoW asks "Replace existing enchantment?" when a weapon already has a poison. Click Yes.
 
@@ -32,10 +38,9 @@ Changes to what a click does (a new poison, a weapon swap) wait until you leave 
 - The spot is saved for your whole account. `/fpo reset` puts it back, `/fpo scale 1.2` sets the size.
 
 ## The /fpo window
-The header shows `Poisons · <character>` and your Poisons skill. Buttons along the top switch between your rogues and **Options**.
+The header shows `Poisons · <character>`, your Poisons skill, and a gear button that opens **Options** (click it again to go back).
 
-**Restock targets.** One row for each poison you carry or know the recipe for:
-- **In bags:** how many you carry.
+**Restock targets.** One row for each kind of poison: the highest rank you know (or, for a kind you know no recipe for, the highest rank you carry). The number on its icon is how many of that rank you carry.
 - **Keep:** how many you want to carry. `-` and `+` change it in steps of 5; 0 is off.
 - **To make:** keep minus bags, or "full".
 
@@ -52,15 +57,13 @@ Recipes you know come from the game, and from your Poisons window the last time 
 
 Moving or getting interrupted stops the crafting; the button then shows what's left, and clicking again carries on.
 
-Other rogues' tabs show their counts and targets as of their last login (you can change their targets here). Buying and crafting only work for the rogue you're on.
-
 **At a vendor:** when you talk to a vendor who sells poison materials, the window opens beside the vendor window and closes when you walk away (only if it opened itself). Turn this off in Options.
 
 ## Alerts
 When a poison wears off, or gets low (once per poison), you get one line. If **Send alerts to the Forever Metrics feed** is on and Forever Metrics is installed with its activity feed on, it goes to the feed; otherwise to chat as `Forever Poisons: ...`. Optionally a sound plays when a poison gets low.
 
 ## Options
-In the window's **Options** tab (`/fpo options`):
+Under the window's gear button (or `/fpo options`):
 - Show the poison bar
 - Low when less time than (2, 5, 10 or 15 minutes)
 - Low when fewer charges than (off, 5, 10, 20 or 30)
@@ -74,7 +77,7 @@ In the window's **Options** tab (`/fpo options`):
 - `/fpo move` unlocks the bar for dragging (run it again to lock). Edit Mode works too.
 - `/fpo reset` puts the bar back in the default spot and size
 - `/fpo scale 1.2` sets the bar size (0.5 to 2)
-- `/fpo options` opens the Options tab
+- `/fpo options` opens Options
 - `/fpo debug` prints errors in chat. Turn this on if something looks wrong.
 
 ## Saved data

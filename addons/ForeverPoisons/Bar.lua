@@ -150,13 +150,7 @@ local function openMenu(b)
   local slot = b.slot
   local st = states[slot]
   local current = st and st.poison
-  local c = FPO:Char()
-  local rows = FPO:ListedPoisons(c, function(id) return FPO:BagCount(id) end)
-  if current then
-    local found = false
-    for _, r in ipairs(rows) do if r.p == current then found = true end end
-    if not found then table.insert(rows, 1, { p = current, have = FPO:BagCount(current.item) }) end
-  end
+  local rows = FPO:BagPoisons()
   local n = 0
   for i = 1, MENU_MAX do
     local e, r = entries[i], rows[i]

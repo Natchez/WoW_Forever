@@ -96,8 +96,8 @@ local function makeRow(i)
   r.name:SetWidth(140)
   r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(false)
-  r.bags = text(r)
-  r.bags:SetPoint("LEFT", 170, 0); r.bags:SetWidth(44); r.bags:SetJustifyH("CENTER")
+  r.bags = r:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+  r.bags:SetPoint("BOTTOMRIGHT", r.icon, "BOTTOMRIGHT", 2, -1)
   r.minus = smallButton(r, "-", 20, 18)
   r.minus:SetPoint("LEFT", 222, 0)
   r.keep = text(r)
@@ -153,12 +153,11 @@ end
 
 local function buildRestock()
   restockPage = CreateFrame("Frame", nil, frame)
-  restockPage:SetPoint("TOPLEFT", 12, -66)
+  restockPage:SetPoint("TOPLEFT", 12, -42)
   restockPage:SetPoint("BOTTOMRIGHT", -12, 10)
 
   local h = {}
   h.name = text(restockPage, "GameFontNormalSmall"); h.name:SetPoint("TOPLEFT", 0, 0); h.name:SetText("Restock targets")
-  h.bags = text(restockPage, "GameFontNormalSmall"); h.bags:SetPoint("TOPLEFT", 170, 0); h.bags:SetWidth(44); h.bags:SetText("In bags")
   h.keep = text(restockPage, "GameFontNormalSmall"); h.keep:SetPoint("TOPLEFT", 222, 0); h.keep:SetWidth(70); h.keep:SetText("Keep")
   h.make = text(restockPage, "GameFontNormalSmall"); h.make:SetPoint("TOPLEFT", 298, 0); h.make:SetWidth(46); h.make:SetText("To make")
 
@@ -204,7 +203,7 @@ local function refreshRestock()
       r.p = d.p
       r.icon:SetTexture(FPO:ItemIcon(d.p.item))
       r.name:SetText(FPO:PoisonName(d.p))
-      r.bags:SetText(d.have)
+      r.bags:SetText(d.have > 0 and d.have or "")
       r.keep:SetText(d.keep > 0 and d.keep or "off")
       if d.keep > 0 then r.keep:SetTextColor(1, 1, 1) else r.keep:SetTextColor(0.5, 0.5, 0.5) end
       r.minus:SetEnabled(d.keep > 0)
@@ -316,7 +315,7 @@ end
 
 local function buildOptions()
   optionsPage = CreateFrame("Frame", nil, frame)
-  optionsPage:SetPoint("TOPLEFT", 12, -66)
+  optionsPage:SetPoint("TOPLEFT", 12, -42)
   optionsPage:SetPoint("BOTTOMRIGHT", -12, 10)
   local y, group = 0, nil
   for _, d in ipairs(FPO.SETTINGS) do
@@ -379,38 +378,10 @@ end
 -- Tabs: one per rogue, then Options
 ---------------------------------------------------------------------------
 
-local function layoutTabs()
-  for _, t in ipairs(tabs) do t:Hide() end
-  local keys = FPO:Rogues()
-  local x = 0
-  local function tab(i, label, active, onClick)
-    local t = tabs[i]
-    if not t then
-      t = smallButton(frame, "", 60, 20)
-      tabs[i] = t
-    end
-    t:SetText(label)
-    local fs = t:GetFontString()
-    t:SetWidth(math.max(50, (fs and fs:GetStringWidth() or 40) + 20))
-    t:ClearAllPoints(); t:SetPoint("TOPLEFT", frame, "TOPLEFT", 12 + x, -40)
-    t:SetScript("OnClick", onClick)
-    if active then t:LockHighlight() else t:UnlockHighlight() end
-    t:Show()
-    x = x + t:GetWidth() + 4
+local function layoutGear()
+  if frame.gear then
+    if view.tab == "options" then frame.gear:LockHighlight() else frame.gear:UnlockHighlight() end
   end
-  local i = 0
-  for _, key in ipairs(keys) do
-    i = i + 1
-    local c = FPO:Char(key)
-    tab(i, c.name or key, view.tab == "restock" and shownKey() == key, function()
-      view.tab, view.key = "restock", key
-      Panel:Refresh()
-    end)
-  end
-  tab(i + 1, "Options", view.tab == "options", function()
-    view.tab = "options"
-    Panel:Refresh()
-  end)
 end
 
 ---------------------------------------------------------------------------
@@ -426,7 +397,7 @@ function Panel:Refresh()
   else
     frame.skill:SetText("")
   end
-  layoutTabs()
+  layoutGear()
   local h
   if view.tab == "options" then
     restockPage:Hide(); optionsPage:Show()
@@ -435,7 +406,7 @@ function Panel:Refresh()
     optionsPage:Hide(); restockPage:Show()
     h = refreshRestock()
   end
-  frame:SetHeight(math.max(160, 66 + h + 14))
+  frame:SetHeight(math.max(140, 42 + h + 14))
 end
 
 local function build()
@@ -465,9 +436,27 @@ local function build()
   frame.title = text(frame, "GameFontNormalLarge", THEME.gold[1], THEME.gold[2], THEME.gold[3])
   frame.title:SetPoint("TOPLEFT", 12, -12)
   frame.skill = text(frame, "GameFontHighlightSmall", THEME.dim[1], THEME.dim[2], THEME.dim[3])
-  frame.skill:SetPoint("TOPRIGHT", -34, -16)
   local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", 0, 0)
+  -- Gear: Options and back
+  local gear = CreateFrame("Button", nil, frame)
+  gear:SetSize(18, 18)
+  gear:SetPoint("RIGHT", close, "LEFT", -2, 0)
+  gear:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
+  gear:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+  gear:SetScript("OnClick", function()
+    view.tab = view.tab == "options" and "restock" or "options"
+    view.key = FPO.me
+    Panel:Refresh()
+  end)
+  gear:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(view.tab == "options" and "Back to poisons" or "Options", 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  frame.gear = gear
+  frame.skill:SetPoint("RIGHT", gear, "LEFT", -6, 0)
   frame:SetScript("OnHide", function() autoOpened = false end)
   tinsert(UISpecialFrames, "ForeverPoisonsPanel")
 

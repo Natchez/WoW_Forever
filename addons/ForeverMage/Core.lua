@@ -2,7 +2,8 @@
 -- Settings, saved data, what you can conjure (highest rank you know), the
 -- top-up and trade logic, reagent counts and the restock plan, buying at a
 -- vendor, low-supply alerts, the duo glow, events and /fmage. Panel.lua draws
--- the /fmage window, Travel.lua the travel popup and the minimap button.
+-- the /fmage window, Travel.lua the travel popup and the minimap button,
+-- Bar.lua the mage bar.
 --
 -- Only runs for mages. Other characters load the files and stop at login,
 -- leaving the saved data alone.
@@ -50,12 +51,15 @@ FMG.SETTINGS = {
     hint = "Opens beside the vendor window when it sells a reagent you restock.", default = true },
   { group = "General", key = "duoGlow", label = "Glow when your duo partner asks",
     hint = "Lights up the water or port button when they say \"water\" or \"port\".", default = true },
+  { group = "General", key = "showBar", label = "Show the mage bar",
+    hint = "Travel and food & water icons on screen. Move it with Edit Mode or /fmage move.", default = true },
   { group = "General", key = "minimap", label = "Show the minimap button",
-    hint = "Opens the travel popup. A keybind works too.", default = true },
+    hint = "Opens the travel popup. The mage bar does the same, so it's off unless you want both.", default = false },
 }
 
 FMG.DEFAULTS = {
   point = { "CENTER", "UIParent", "CENTER", 260, 0 }, -- travel popup
+  barPoint = { "CENTER", "UIParent", "CENTER", 0, -200 }, -- mage bar
   minimapAngle = 200,
 }
 
@@ -760,6 +764,7 @@ function FMG:Changed()
     queued = false
     if FMG.Panel then FMG:Try("panel update", FMG.Panel.Refresh, FMG.Panel) end
     if FMG.Travel then FMG:Try("travel update", FMG.Travel.Update, FMG.Travel) end
+    if FMG.Bar then FMG:Try("bar update", FMG.Bar.Update, FMG.Bar) end
   end)
 end
 
@@ -803,6 +808,7 @@ function H.PLAYER_LOGIN()
   FMG.ready = true
   FMG:RegisterSlash()
   if FMG.Travel then FMG:Try("travel build", FMG.Travel.Build, FMG.Travel) end
+  if FMG.Bar then FMG:Try("bar build", FMG.Bar.Build, FMG.Bar) end
   FMG:CheckAlerts(true)
   -- Item names can come in late on a fresh login
   C_Timer.After(5, function() FMG:Changed() end)
@@ -834,10 +840,12 @@ end
 
 function H.PLAYER_REGEN_DISABLED()
   if FMG.Panel then FMG:Try("combat", FMG.Panel.EnterCombat, FMG.Panel) end
+  if FMG.Bar then FMG:Try("combat", FMG.Bar.EnterCombat, FMG.Bar) end
 end
 function H.PLAYER_REGEN_ENABLED()
   if FMG.Panel then FMG:Try("after combat", FMG.Panel.AfterCombat, FMG.Panel) end
   if FMG.Travel then FMG:Try("after combat", FMG.Travel.AfterCombat, FMG.Travel) end
+  if FMG.Bar then FMG:Try("after combat", FMG.Bar.AfterCombat, FMG.Bar) end
 end
 
 function H.MERCHANT_SHOW()
@@ -888,8 +896,9 @@ end
 local HELP = {
   "/fmage  open or close the Mage Kit window",
   "/fmage travel  open or close the travel popup",
-  "/fmage move  drag the travel popup (or use Edit Mode); /fmage move again to lock",
-  "/fmage reset  put the travel popup and minimap button back",
+  "/fmage move  drag the mage bar (or use Edit Mode); /fmage move again to lock",
+  "/fmage move travel  drag the travel popup instead",
+  "/fmage reset  put the bar, travel popup and minimap button back",
   "/fmage options  Options",
   "/fmage debug  print errors in chat",
 }
@@ -906,12 +915,16 @@ function FMG:RegisterSlash()
     elseif cmd == "travel" or cmd == "port" then
       FMG:ToggleTravel()
     elseif cmd == "move" then
-      if FMG.Travel then FMG.Travel:ToggleMove() end
+      if arg:find("travel", 1, true) then
+        if FMG.Travel then FMG.Travel:ToggleMove() end
+      elseif FMG.Bar then FMG.Bar:ToggleMove() end
     elseif cmd == "reset" then
       db.point = { unpack(FMG.DEFAULTS.point) }
+      db.barPoint = { unpack(FMG.DEFAULTS.barPoint) }
       db.minimapAngle = FMG.DEFAULTS.minimapAngle
       if FMG.Travel then FMG.Travel:ApplyPosition() end
-      FMG:Print("travel popup and minimap button reset.")
+      if FMG.Bar then FMG.Bar:ApplyPosition() end
+      FMG:Print("bar, travel popup and minimap button reset.")
     elseif cmd == "options" or cmd == "config" or cmd == "settings" then
       if FMG.Panel then FMG.Panel:Open("options") end
     elseif cmd == "debug" then

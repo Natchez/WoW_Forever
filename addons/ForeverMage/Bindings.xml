@@ -1,0 +1,8 @@
+<Bindings>
+  <Binding name="FOREVERMAGE_TRAVEL" header="FOREVERMAGE" category="ADDONS">
+    ForeverMage:ToggleTravel()
+  </Binding>
+  <Binding name="FOREVERMAGE_PANEL" category="ADDONS">
+    ForeverMage:TogglePanel()
+  </Binding>
+</Bindings>

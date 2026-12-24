@@ -36,11 +36,15 @@ FPO.SETTINGS = {
   { group = "Alerts", key = "alerts",     label = "Alert when a poison wears off or gets low", default = true },
   { group = "Alerts", key = "feedAlerts", label = "Send alerts to the Forever Metrics feed", default = true },
   { group = "Alerts", key = "lowSound",   label = "Play a sound when a poison gets low", default = false },
+  { group = "Macro",  key = "macroHelper", label = "Show the macro helper", default = true,
+    hint = "Shows which spell each macro casts right now. Add a line #fpo to each macro you want shown." },
+  { group = "Macro",  key = "macroTip",   label = "Show the spell's tooltip while Shift, Ctrl or Alt is held", default = true },
   { group = "Vendor", key = "autoOpen",   label = "Open this window at a poison vendor", default = true },
 }
 
 FPO.DEFAULTS = {
   point = { "CENTER", "UIParent", "CENTER", 0, -220 },
+  macroPoint = { "CENTER", "UIParent", "CENTER", 0, -290 }, -- macro helper
   scale = 1,
 }
 
@@ -1194,6 +1198,7 @@ function H.PLAYER_LOGIN()
   FPO.ready = true
   FPO:RegisterSlash()
   if FPO.Bar then FPO:Try("bar build", FPO.Bar.Build, FPO.Bar) end
+  if FPO.Macro then FPO:Try("macro build", FPO.Macro.Build, FPO.Macro) end
   C_Timer.NewTicker(1, function()
     if FPO.Bar then FPO:Try("bar tick", FPO.Bar.Tick, FPO.Bar) end
   end)
@@ -1289,7 +1294,8 @@ end
 local HELP = {
   "/fpo  open or close the poisons window",
   "/fpo move  drag the poison bar (or use Edit Mode); /fpo move again to lock",
-  "/fpo reset  put the bar back in the default spot",
+  "/fpo macro  which macros the macro helper follows (add a line #fpo to a macro to show it)",
+  "/fpo reset  put the bar and macro helper back in the default spot",
   "/fpo scale N  bar size, 0.5 to 2",
   "/fpo options  the Options tab",
   "/fpo debug  print errors in chat",
@@ -1306,8 +1312,13 @@ function FPO:RegisterSlash()
       if FPO.Panel then FPO.Panel:Toggle() end
     elseif cmd == "move" then
       if FPO.Bar then FPO.Bar:ToggleMove() end
+      if FPO.Macro and not InCombatLockdown() then FPO.Macro:SetEditing(not FPO.Macro:IsEditing()) end
+    elseif cmd == "macro" then
+      if FPO.Macro then FPO.Macro:Command(val) end
     elseif cmd == "reset" then
       db.point = { unpack(FPO.DEFAULTS.point) }
+      db.macroPoint = { unpack(FPO.DEFAULTS.macroPoint) }
+      if FPO.Macro then FPO.Macro:ApplyPosition() end
       db.scale = FPO.DEFAULTS.scale
       if FPO.Bar then FPO.Bar:ApplyPosition() end
       FPO:Print("bar position and size reset.")

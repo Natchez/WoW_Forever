@@ -1,8 +1,12 @@
-# Forever Poisons (v0.2.1)
+# Forever Poisons (v0.3.0)
 
-Rogue poisons in one spot. A small bar shows the poison on each weapon and puts it back with one click, a lockpicking button picks and opens the lockboxes in your bags, and `/fpo` keeps your stock up: set how many of each poison to keep, and one button buys the materials at a vendor and crafts the batches.
+Rogue poisons in one spot. A small bar shows the poison on each weapon and puts it back with one click, a lockpicking button picks and opens the lockboxes in your bags, a macro helper shows which spell your Shift/Ctrl macros will cast, and `/fpo` keeps your stock up: set how many of each poison to keep, and one button buys the materials at a vendor and crafts the batches.
 
 Rogues only. On other classes it loads and does nothing.
+
+## What changed in 0.3.0
+- New **macro helper**: for each macro with a `#fpo` line, a row shows which spell pressing it would cast right now, and changes as you hold Shift, Ctrl or Alt, or enter stealth. It can also show that spell's tooltip while you hold the key. See [Macro helper](#macro-helper).
+- Two new options under **Macro**, and `/fpo macro` lists the macros it follows.
 
 ## What changed in 0.2.1
 - The lockpicking button now picks every box it can first, then opens them all, instead of picking and opening one at a time.
@@ -55,6 +59,21 @@ The button's click names a bag slot, so it follows your bags after every change.
 
 Boxes are found from the bag tooltip ("Locked", "Requires Lockpicking (N)"), so any locked box counts. Known lockboxes, junkboxes and locked chests are also listed in the addon, which lets a picked one count as "open". A box it hasn't seen before counts as picked only once it has seen it locked.
 
+## Macro helper
+Put a line `#fpo` in any macro and the helper gives it a row. For example:
+```
+#showtooltip
+#fpo
+/cast [stealth] Ambush; [mod:ctrl] Death Mark; [mod:shift] Eviscerate; Backstab
+```
+Each row shows the macro's name and the spell that would fire now, then one icon per spell in the macro with what picks it under each: "Stealth", "Shift", "Ctrl", "Alt" or "No key". The one that would fire is lit gold. Hold Shift and Eviscerate lights up; go into stealth and it's Ambush. While you hold Shift, Ctrl or Alt, the spell's full tooltip shows above the helper (turn this off in Options). Hover an icon for its tooltip any time.
+
+- **No `#fpo` macros?** It follows the first macro with `/cast [` in it, so a single macro works with no setup.
+- **Two-line macros** work too: if the first line's spell is on cooldown, the helper shows the next line's spell, like WoW does. That covers "Death Mark, else Eviscerate" on Shift.
+- **It follows the macro, not WoW's usual rules.** Forever's Shank lets Ambush work out of stealth, so `[mod:alt] Ambush` shows Ambush on Alt.
+- **It can't see combo points or energy**, and neither can the macro.
+- It only shows things, so it updates and moves in combat too. It moves with the bar in Edit Mode (a blue box labelled "Forever Poisons macro") or `/fpo move`. Up to 6 macros and 6 spells each.
+
 ## Moving the bar
 - **Edit Mode** (Esc > Edit Mode): the bar shows in a blue box labelled "Forever Poisons". Drag it.
 - **`/fpo move`** does the same without Edit Mode; run it again to lock.
@@ -95,17 +114,20 @@ Under the window's gear button (or `/fpo options`):
 - Send alerts to the Forever Metrics feed
 - Play a sound when a poison gets low
 - Open this window at a poison vendor
+- Show the macro helper
+- Show the spell's tooltip while Shift, Ctrl or Alt is held
 
 ## Commands
 - `/fpo` opens or closes the window
-- `/fpo move` unlocks the bar for dragging (run it again to lock). Edit Mode works too.
-- `/fpo reset` puts the bar back in the default spot and size
+- `/fpo move` unlocks the bar and the macro helper for dragging (run it again to lock). Edit Mode works too.
+- `/fpo macro` lists the macros the helper follows
+- `/fpo reset` puts the bar and the macro helper back in the default spot and size
 - `/fpo scale 1.2` sets the bar size (0.5 to 2)
 - `/fpo options` opens Options
 - `/fpo debug` prints errors in chat. Turn this on if something looks wrong.
 
 ## Saved data
-Everything is in `ForeverPoisonsDB`, for your whole account: settings, the bar's spot, the last vendor prices, locked boxes seen that the addon didn't list, and for each rogue their keep targets, left-click poisons, chosen box, known recipes, Poisons and Lockpicking skill and bag counts. Nothing is sent anywhere. Errors it catches are saved to `ForeverPoisonsDB.errors` (the last 40), so an uploaded `ForeverPoisons.lua` shows what failed.
+Everything is in `ForeverPoisonsDB`, for your whole account: settings, the bar's and macro helper's spots, the last vendor prices, locked boxes seen that the addon didn't list, and for each rogue their keep targets, left-click poisons, chosen box, known recipes, Poisons and Lockpicking skill and bag counts. Nothing is sent anywhere. Errors it catches are saved to `ForeverPoisonsDB.errors` (the last 40), so an uploaded `ForeverPoisons.lua` shows what failed.
 
 ## Limits
 - Untested in game at release.

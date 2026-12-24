@@ -1,5 +1,5 @@
 -- Forever Poisons: the macro helper
--- For each macro you tag (put a line "#fpo" anywhere in it), a row shows
+-- For each macro you tick in Options (or tag with a line "#fpo"), a row shows
 -- what pressing that macro right now would cast: the macro's name and the
 -- spell that fires, then one icon per spell in the macro with a label under
 -- each saying what picks it ("Stealth", "Shift", "Ctrl", "No key"), the one
@@ -17,7 +17,12 @@
 -- energy: neither can the macro.
 --
 -- Nothing here is secure (it only shows), so it can move and update in
--- combat. Positioning: Edit Mode, or /fpo move.
+-- combat. Positioning: Edit Mode, or /fpo move; size in Options.
+--
+-- Key clashes: a modifier version of the macro's key already bound to
+-- something else (Shift+1-6 switch bars by default) never reaches the macro.
+-- Each row warns about that, and /fpo fixkeys (or the Options button) binds
+-- those keys to the macro's button instead.
 
 local ADDON, ns = ...
 local FPO = ns.FPO
@@ -164,13 +169,42 @@ function FPO.IsTagged(body)
   return false
 end
 
--- The macros to show: every tagged one (character macros first), else the
--- first with "/cast [" in it.
+-- Macros worth offering in Options: ones with a [condition]
+function FPO.HasConditions(body)
+  return type(body) == "string" and body:lower():find("/[a-z]+%s*%[") ~= nil
+end
+
+-- Ticked in Options (per character): c.macros[name] = true
+function FPO:MacroPicked(name)
+  local c = FPO:Char()
+  return c.macros and c.macros[name] or false
+end
+
+function FPO:SetMacroPicked(name, on)
+  local c = FPO:Char()
+  c.macros = c.macros or {}
+  c.macros[name] = on and true or nil
+  if FPO.Macro then FPO.Macro:Reload() end
+end
+
+-- For the Options list: { name, picked, tagged } for each macro with conditions
+function FPO:MacroChoices(list)
+  local out = {}
+  for _, m in ipairs(list or macroList()) do
+    if FPO.HasConditions(m.body) then
+      out[#out + 1] = { name = m.name, picked = FPO:MacroPicked(m.name), tagged = FPO.IsTagged(m.body) }
+    end
+  end
+  return out
+end
+
+-- The macros to show: every one ticked in Options or tagged #fpo (character
+-- macros first), else the first with "/cast [" in it.
 function FPO:FindMacros(list)
   list = list or macroList()
   local out = {}
   for _, m in ipairs(list) do
-    if FPO.IsTagged(m.body) then out[#out + 1] = m end
+    if FPO.IsTagged(m.body) or FPO:MacroPicked(m.name) then out[#out + 1] = m end
   end
   if #out > 0 then return out, true end
   for _, m in ipairs(list) do
@@ -215,24 +249,132 @@ local function parseNow(text)
 end
 
 ---------------------------------------------------------------------------
+-- Keys: Shift+3 already bound to something else (WoW's default Shift+1-6
+-- switch action bar pages, Ctrl+S turns sound off...) means the press never
+-- reaches the macro. Find those for each macro, and fix them by binding the
+-- Shift/Ctrl/Alt version of the key to the same action button.
+---------------------------------------------------------------------------
+
+-- Blizzard action slots -> the binding command that presses them
+local function slotCommand(slot)
+  if slot >= 1 and slot <= 12 then return "ACTIONBUTTON" .. slot end
+  if slot >= 25 and slot <= 36 then return "MULTIACTIONBAR3BUTTON" .. (slot - 24) end
+  if slot >= 37 and slot <= 48 then return "MULTIACTIONBAR4BUTTON" .. (slot - 36) end
+  if slot >= 49 and slot <= 60 then return "MULTIACTIONBAR2BUTTON" .. (slot - 48) end
+  if slot >= 61 and slot <= 72 then return "MULTIACTIONBAR1BUTTON" .. (slot - 60) end
+  if slot >= 145 and slot <= 156 then return "MULTIACTIONBAR5BUTTON" .. (slot - 144) end
+  if slot >= 157 and slot <= 168 then return "MULTIACTIONBAR6BUTTON" .. (slot - 156) end
+  if slot >= 169 and slot <= 180 then return "MULTIACTIONBAR7BUTTON" .. (slot - 168) end
+end
+
+-- Which modifier keys a macro uses: { SHIFT = true, CTRL = true, ALT = true }
+function FPO.MacroMods(t)
+  local mods = {}
+  for _, line in ipairs(t.lines or {}) do
+    for _, c in ipairs(line.clauses) do
+      local cond = c.cond:lower()
+      for m in cond:gmatch("mod[%a]*:([%a/]+)") do
+        for one in m:gmatch("[^/]+") do
+          if one == "shift" then mods.SHIFT = true elseif one == "ctrl" then mods.CTRL = true elseif one == "alt" then mods.ALT = true end
+        end
+      end
+      if cond:find("[%[,]%s*mod%s*[,%]]") or cond:find("[%[,]%s*modifier%s*[,%]]") then mods.SHIFT, mods.CTRL, mods.ALT = true, true, true end
+    end
+  end
+  return mods
+end
+
+local MOD_NAME = { SHIFT = "Shift", CTRL = "Ctrl", ALT = "Alt" }
+
+-- Readable name of a binding action ("Action Page 2"), else the raw one
+local function actionName(a)
+  local g = _G["BINDING_NAME_" .. a]
+  return type(g) == "string" and g or a
+end
+
+-- Conflicts for one macro: { { modkey="SHIFT-3", label="Shift+3", action, cmd } }
+function FPO:KeyConflicts(t)
+  local out = {}
+  if not (GetActionInfo and GetBindingKey and GetBindingAction and GetMacroInfo) then return out end
+  local mods = FPO.MacroMods(t)
+  if not next(mods) then return out end
+  for slot = 1, 180 do
+    local cmd = slotCommand(slot)
+    if cmd then
+      local ok, kind, id = pcall(GetActionInfo, slot)
+      kind, id = ok and safe(kind), ok and safe(id)
+      if kind == "macro" and id and safe((GetMacroInfo(id))) == t.name then
+        for _, key in ipairs({ GetBindingKey(cmd) }) do
+          key = safe(key)
+          if type(key) == "string" and not (key:find("^ALT%-") or key:find("^CTRL%-") or key:find("^SHIFT%-")) then
+            for m in pairs(mods) do
+              local modkey = m .. "-" .. key
+              local a = safe(GetBindingAction(modkey))
+              if type(a) == "string" and a ~= "" and a ~= cmd then
+                out[#out + 1] = { modkey = modkey, label = MOD_NAME[m] .. "+" .. key, action = a, name = actionName(a), cmd = cmd }
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  table.sort(out, function(a, b) return a.modkey < b.modkey end)
+  return out
+end
+
+-- Rebind every conflicting key to its macro's button. Out of combat only.
+-- Returns how many keys changed.
+function FPO:FixKeys()
+  if InCombatLockdown() then FPO:Print("key bindings can't change in combat."); return 0 end
+  local n = 0
+  local seen = {}
+  for _, t in ipairs(FPO.Macro and FPO.Macro:State() or {}) do
+    for _, c in ipairs(FPO:KeyConflicts(t)) do
+      if not seen[c.modkey] and SetBinding(c.modkey, c.cmd) then
+        seen[c.modkey] = true
+        n = n + 1
+        FPO:Print(("%s now presses your %s macro (it was %s)."):format(c.label, t.name, c.name))
+      end
+    end
+  end
+  if n > 0 and SaveBindings then
+    local set = GetCurrentBindingSet and GetCurrentBindingSet() or 2
+    SaveBindings(set)
+  end
+  if n == 0 then FPO:Print("no key clashes found for your macros.") end
+  if FPO.Macro then FPO.Macro:Reload() end
+  return n
+end
+
+---------------------------------------------------------------------------
 -- Position (saved in UIParent units)
 ---------------------------------------------------------------------------
 
+local function relScale()
+  local a, b = holder:GetEffectiveScale(), UIParent:GetEffectiveScale()
+  if not a or not b or b == 0 then return 1 end
+  return a / b
+end
+
 function Macro:ApplyPosition()
   if not holder then return end
+  holder:SetScale(FPO:GetSetting("macroScale") or 1)
   local p = FPO:DB().macroPoint
+  local rel = relScale()
   holder:ClearAllPoints()
   if p[3] == "BOTTOMLEFT" then
-    holder:SetPoint("CENTER", UIParent, "BOTTOMLEFT", p[4], p[5])
+    holder:SetPoint("CENTER", UIParent, "BOTTOMLEFT", p[4] / rel, p[5] / rel)
   else
-    holder:SetPoint(p[1], UIParent, p[3], p[4], p[5])
+    holder:SetPoint(p[1], UIParent, p[3], p[4] / rel, p[5] / rel)
   end
 end
 
 local function savePosition()
   local cx, cy = holder:GetCenter()
   if not cx or not cy then return end
-  FPO:DB().macroPoint = { "CENTER", "UIParent", "BOTTOMLEFT", math.floor(cx + 0.5), math.floor(cy + 0.5) }
+  local rel = relScale()
+  FPO:DB().macroPoint = { "CENTER", "UIParent", "BOTTOMLEFT", math.floor(cx * rel + 0.5), math.floor(cy * rel + 0.5) }
   Macro:ApplyPosition()
 end
 
@@ -290,6 +432,10 @@ local function makeRow(i)
   r.name = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   r.name:SetPoint("TOPLEFT", 1, 0)
   r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
+  r.warn = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.warn:SetPoint("TOPLEFT", 1, -NAME_H - 2 - ICON - LABEL_H - 2)
+  r.warn:SetJustifyH("LEFT")
+  r.warn:SetTextColor(1, 0.42, 0.42)
   r.slots = {}
   for j = 1, MAX_SPELLS do r.slots[j] = makeSlot(r) end
   r:Hide()
@@ -326,29 +472,42 @@ local function paintRow(r, t)
     end
   end
   local now = cur and cur.spell or "nothing (no condition matches)"
-  r.name:SetText(("%s |cffffffff%s|r"):format(t.name or "", now))
-  local w = math.max(n * STEP, (r.name:GetStringWidth() or 100) + 4, 140)
-  r:SetSize(w, ROW_H)
-  return w
+  r.name:SetText(("%s: |cffffffff%s|r"):format(t.name or "", now))
+  local h = ROW_H
+  local warnW = 0
+  if t.conflicts and #t.conflicts > 0 then
+    local c = t.conflicts[1]
+    local more = #t.conflicts > 1 and (" (+%d more)"):format(#t.conflicts - 1) or ""
+    r.warn:SetText(("%s is bound to %s%s. /fpo fixkeys"):format(c.label, c.name, more))
+    r.warn:Show()
+    warnW = (r.warn:GetStringWidth() or 200) + 4
+    h = h + 14
+  else
+    r.warn:Hide()
+  end
+  local w = math.max(n * STEP, (r.name:GetStringWidth() or 100) + 4, warnW, 140)
+  r:SetSize(w, h)
+  return w, h
 end
 
 local function paint()
   if not holder then return end
   local list = editing and #tracked == 0 and { SAMPLE } or tracked
-  local width = 0
+  local width, y = 0, 0
   for i, r in ipairs(rows) do
     local t = list[i]
     if t and i <= MAX_ROWS then
-      width = math.max(width, paintRow(r, t))
+      local w, h = paintRow(r, t)
+      width = math.max(width, w)
       r:ClearAllPoints()
-      r:SetPoint("TOPLEFT", holder, "TOPLEFT", PAD, -PAD - (i - 1) * ROW_H)
+      r:SetPoint("TOPLEFT", holder, "TOPLEFT", PAD, -PAD - y)
       r:Show()
+      y = y + h
     else
       r:Hide()
     end
   end
-  local n = math.min(#list, MAX_ROWS)
-  holder:SetSize(width + PAD * 2, PAD * 2 + math.max(n, 1) * ROW_H - 4)
+  holder:SetSize(width + PAD * 2, PAD * 2 + math.max(y, ROW_H) - 4)
   -- Full tooltip while a modifier is held: for the first macro whose pick
   -- is one a key chose (else the first macro)
   local tipSpell
@@ -388,6 +547,7 @@ function Macro:Reload()
       tracked[#tracked + 1] = p
     end
   end
+  for _, t in ipairs(tracked) do t.conflicts = FPO:KeyConflicts(t) end
   Macro:Update()
 end
 
@@ -431,13 +591,13 @@ function Macro:IsEditing() return editing end
 
 function Macro:Command()
   if #tracked == 0 then
-    FPO:Print("no macros to follow. Add a line #fpo to any macro (or make one with \"/cast [\" in it).")
+    FPO:Print("no macros to follow. Tick them in Options, or add a line #fpo to a macro.")
     return
   end
   local names = {}
   for _, t in ipairs(tracked) do names[#names + 1] = t.name end
   FPO:Print(("macro helper follows: %s."):format(table.concat(names, ", ")))
-  if not Macro.tagged then FPO:Print("Add a line #fpo to each macro you want shown, and it follows those instead.") end
+  if not Macro.tagged then FPO:Print("Tick the macros you want in Options (or add a line #fpo), and it follows those instead.") end
 end
 
 ---------------------------------------------------------------------------
@@ -487,15 +647,16 @@ function Macro:Build()
   end
   FPO:OnSetting("macroHelper", function() Macro:Update() end)
   FPO:OnSetting("macroTip", function() Macro:Update() end)
+  FPO:OnSetting("macroScale", function() Macro:ApplyPosition() end)
 
   -- Its own events: keys, stealth, target, cooldowns, macro edits
   local ev = CreateFrame("Frame")
   local events = { "MODIFIER_STATE_CHANGED", "UPDATE_STEALTH", "UPDATE_SHAPESHIFT_FORM",
     "PLAYER_TARGET_CHANGED", "SPELL_UPDATE_COOLDOWN", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED",
-    "UPDATE_MACROS", "SPELLS_CHANGED" }
+    "UPDATE_MACROS", "SPELLS_CHANGED", "ACTIONBAR_SLOT_CHANGED", "UPDATE_BINDINGS" }
   for _, e in ipairs(events) do pcall(ev.RegisterEvent, ev, e) end
   ev:SetScript("OnEvent", function(_, event)
-    if event == "UPDATE_MACROS" or event == "SPELLS_CHANGED" then
+    if event == "UPDATE_MACROS" or event == "SPELLS_CHANGED" or event == "ACTIONBAR_SLOT_CHANGED" or event == "UPDATE_BINDINGS" then
       FPO:Try("macro reload", Macro.Reload, Macro)
     else
       FPO:Try("macro update", Macro.Update, Macro)

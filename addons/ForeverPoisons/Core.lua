@@ -37,8 +37,10 @@ FPO.SETTINGS = {
   { group = "Alerts", key = "feedAlerts", label = "Send alerts to the Forever Metrics feed", default = true },
   { group = "Alerts", key = "lowSound",   label = "Play a sound when a poison gets low", default = false },
   { group = "Macro",  key = "macroHelper", label = "Show the macro helper", default = true,
-    hint = "Shows which spell each macro casts right now. Add a line #fpo to each macro you want shown." },
+    hint = "Shows which spell each macro casts right now. Pick the macros below." },
   { group = "Macro",  key = "macroTip",   label = "Show the spell's tooltip while Shift, Ctrl or Alt is held", default = true },
+  { group = "Macro",  key = "macroScale", label = "Macro helper size", default = 1,
+    choices = { { 0.75, "Small" }, { 1, "Normal" }, { 1.25, "Large" }, { 1.5, "Larger" } } },
   { group = "Vendor", key = "autoOpen",   label = "Open this window at a poison vendor", default = true },
 }
 
@@ -1294,7 +1296,8 @@ end
 local HELP = {
   "/fpo  open or close the poisons window",
   "/fpo move  drag the poison bar (or use Edit Mode); /fpo move again to lock",
-  "/fpo macro  which macros the macro helper follows (add a line #fpo to a macro to show it)",
+  "/fpo macro  which macros the macro helper follows (tick them in Options, or add a line #fpo)",
+  "/fpo fixkeys  make Shift/Ctrl/Alt + your macro's key press the macro (not bar switching etc.)",
   "/fpo reset  put the bar and macro helper back in the default spot",
   "/fpo scale N  bar size, 0.5 to 2",
   "/fpo options  the Options tab",
@@ -1315,6 +1318,8 @@ function FPO:RegisterSlash()
       if FPO.Macro and not InCombatLockdown() then FPO.Macro:SetEditing(not FPO.Macro:IsEditing()) end
     elseif cmd == "macro" then
       if FPO.Macro then FPO.Macro:Command(val) end
+    elseif cmd == "fixkeys" then
+      FPO:FixKeys()
     elseif cmd == "reset" then
       db.point = { unpack(FPO.DEFAULTS.point) }
       db.macroPoint = { unpack(FPO.DEFAULTS.macroPoint) }

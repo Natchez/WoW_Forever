@@ -1,8 +1,14 @@
-# Forever Poisons (v0.3.0)
+# Forever Poisons (v0.3.1)
 
 Rogue poisons in one spot. A small bar shows the poison on each weapon and puts it back with one click, a lockpicking button picks and opens the lockboxes in your bags, a macro helper shows which spell your Shift/Ctrl macros will cast, and `/fpo` keeps your stock up: set how many of each poison to keep, and one button buys the materials at a vendor and crafts the batches.
 
 Rogues only. On other classes it loads and does nothing.
+
+## What changed in 0.3.1
+- **Shift/Ctrl presses now reach your macro.** WoW binds Shift+1-6 to switching action bars (and Ctrl+S to sound and so on), so those presses never got to the macro. The helper now warns on each macro whose Shift/Ctrl/Alt key is taken ("Shift+3 is bound to Action Page 3"), and **Fix Shift/Ctrl keys** in Options (or `/fpo fixkeys`) binds those keys to the macro instead.
+- Pick which macros show in **Options > Macros in the helper**: a tick box for each macro with [conditions]. `#fpo` still works.
+- **Macro helper size** in Options (Small, Normal, Large, Larger).
+- Each row reads "Macro name: spell".
 
 ## What changed in 0.3.0
 - New **macro helper**: for each macro with a `#fpo` line, a row shows which spell pressing it would cast right now, and changes as you hold Shift, Ctrl or Alt, or enter stealth. It can also show that spell's tooltip while you hold the key. See [Macro helper](#macro-helper).
@@ -60,15 +66,17 @@ The button's click names a bag slot, so it follows your bags after every change.
 Boxes are found from the bag tooltip ("Locked", "Requires Lockpicking (N)"), so any locked box counts. Known lockboxes, junkboxes and locked chests are also listed in the addon, which lets a picked one count as "open". A box it hasn't seen before counts as picked only once it has seen it locked.
 
 ## Macro helper
-Put a line `#fpo` in any macro and the helper gives it a row. For example:
+Tick a macro in **Options > Macros in the helper** (it lists every macro with [conditions]), or put a line `#fpo` in it, and the helper gives it a row. For example:
 ```
 #showtooltip
 #fpo
 /cast [stealth] Ambush; [mod:ctrl] Death Mark; [mod:shift] Eviscerate; Backstab
 ```
-Each row shows the macro's name and the spell that would fire now, then one icon per spell in the macro with what picks it under each: "Stealth", "Shift", "Ctrl", "Alt" or "No key". The one that would fire is lit gold. Hold Shift and Eviscerate lights up; go into stealth and it's Ambush. While you hold Shift, Ctrl or Alt, the spell's full tooltip shows above the helper (turn this off in Options). Hover an icon for its tooltip any time.
+Each row shows "Macro name: spell that would fire now", then one icon per spell in the macro with what picks it under each: "Stealth", "Shift", "Ctrl", "Alt" or "No key". The one that would fire is lit gold. Hold Shift and Eviscerate lights up; go into stealth and it's Ambush. While you hold Shift, Ctrl or Alt, the spell's full tooltip shows above the helper (turn this off in Options). Hover an icon for its tooltip any time.
 
-- **No `#fpo` macros?** It follows the first macro with `/cast [` in it, so a single macro works with no setup.
+- **Nothing ticked?** It follows the first macro with `/cast [` in it, so a single macro works with no setup.
+- **Shift or Ctrl does something else?** WoW binds Shift+1 to 6 to switching action bars, Ctrl+S to sound, and more, and those win over your macro. The row shows a red line like "Shift+3 is bound to Action Page 3". Click **Fix Shift/Ctrl keys** in Options (or type `/fpo fixkeys`) and those keys press your macro instead. This works for macros on Blizzard's own action bars. To undo it, rebind the key in Esc > Options > Key Bindings.
+- **Size:** Options > Macro helper size.
 - **Two-line macros** work too: if the first line's spell is on cooldown, the helper shows the next line's spell, like WoW does. That covers "Death Mark, else Eviscerate" on Shift.
 - **It follows the macro, not WoW's usual rules.** Forever's Shank lets Ambush work out of stealth, so `[mod:alt] Ambush` shows Ambush on Alt.
 - **It can't see combo points or energy**, and neither can the macro.
@@ -116,11 +124,14 @@ Under the window's gear button (or `/fpo options`):
 - Open this window at a poison vendor
 - Show the macro helper
 - Show the spell's tooltip while Shift, Ctrl or Alt is held
+- Macro helper size (Small, Normal, Large, Larger)
+- Macros in the helper: a tick box for each macro with [conditions], and the Fix Shift/Ctrl keys button
 
 ## Commands
 - `/fpo` opens or closes the window
 - `/fpo move` unlocks the bar and the macro helper for dragging (run it again to lock). Edit Mode works too.
 - `/fpo macro` lists the macros the helper follows
+- `/fpo fixkeys` binds Shift/Ctrl/Alt + your macro's key to the macro, in place of whatever WoW had there
 - `/fpo reset` puts the bar and the macro helper back in the default spot and size
 - `/fpo scale 1.2` sets the bar size (0.5 to 2)
 - `/fpo options` opens Options

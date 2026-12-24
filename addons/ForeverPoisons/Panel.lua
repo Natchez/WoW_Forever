@@ -358,11 +358,73 @@ local function buildOptions()
     end
     optionRows[#optionRows + 1] = row
   end
-  local hint = text(optionsPage, nil, THEME.dim[1], THEME.dim[2], THEME.dim[3])
-  hint:SetPoint("TOPLEFT", 0, y - 8)
-  hint:SetWidth(W - 24); hint:SetJustifyH("LEFT")
-  hint:SetText("Move the bar with Edit Mode or /fpo move. Feed alerts need Forever Metrics with its activity feed on; otherwise alerts go to chat.")
-  optionsPage.height = -(y - 8) + 40
+  -- Macros to show in the helper: one tick box per macro with conditions
+  -- (filled in by refreshOptions, since macros change), then Fix keys
+  optionsPage.macroTop = y - 6
+  local mh = text(optionsPage, "GameFontNormal")
+  mh:SetText("Macros in the helper")
+  optionsPage.macroHead = mh
+  optionsPage.macroRows = {}
+  optionsPage.none = text(optionsPage, "GameFontHighlightSmall", THEME.dim[1], THEME.dim[2], THEME.dim[3])
+  optionsPage.none:SetText("No macros with [conditions] yet.")
+  optionsPage.fix = smallButton(optionsPage, "Fix Shift/Ctrl keys", 140, 20)
+  optionsPage.fix:SetScript("OnClick", function() FPO:FixKeys(); Panel:Refresh() end)
+  optionsPage.fix:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Fix Shift/Ctrl keys", 1, 1, 1)
+    GameTooltip:AddLine("If Shift or Ctrl + your macro's key does something else (WoW binds Shift+1-6 to switching bars), this binds those keys to the macro instead.", 0.66, 0.6, 0.48, true)
+    GameTooltip:Show()
+  end)
+  optionsPage.fix:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  optionsPage.hint = text(optionsPage, nil, THEME.dim[1], THEME.dim[2], THEME.dim[3])
+  optionsPage.hint:SetWidth(W - 24); optionsPage.hint:SetJustifyH("LEFT")
+  optionsPage.hint:SetText("Move the bar and macro helper with Edit Mode or /fpo move. Feed alerts need Forever Metrics with its activity feed on; otherwise alerts go to chat.")
+end
+
+local function macroRow(i)
+  local row = {}
+  row.check = CreateFrame("CheckButton", nil, optionsPage, "UICheckButtonTemplate")
+  row.check:SetSize(24, 24)
+  row.label = text(optionsPage, "GameFontHighlightSmall")
+  row.label:SetPoint("LEFT", row.check, "RIGHT", 2, 0)
+  row.check:SetScript("OnClick", function(self)
+    if row.tagged then self:SetChecked(true); return end
+    FPO:SetMacroPicked(row.name, self:GetChecked())
+    Panel:Refresh()
+  end)
+  return row
+end
+
+-- The macro list and what follows it; returns the page height
+local function refreshMacroList()
+  local y = optionsPage.macroTop
+  optionsPage.macroHead:ClearAllPoints(); optionsPage.macroHead:SetPoint("TOPLEFT", 0, y)
+  y = y - 20
+  local list = FPO.MacroChoices and FPO:MacroChoices() or {}
+  for i = 1, math.max(#list, #optionsPage.macroRows) do
+    local d, row = list[i], optionsPage.macroRows[i]
+    if d then
+      row = row or macroRow(i)
+      optionsPage.macroRows[i] = row
+      row.name, row.tagged = d.name, d.tagged
+      row.label:SetText(d.tagged and (d.name .. "  |cff9a9a9a(#fpo in the macro)|r") or d.name)
+      row.check:SetChecked(d.picked or d.tagged)
+      row.check:ClearAllPoints(); row.check:SetPoint("TOPLEFT", 0, y + 2)
+      row.check:Show(); row.label:Show()
+      y = y - 24
+    elseif row then
+      row.check:Hide(); row.label:Hide()
+    end
+  end
+  optionsPage.none:SetShown(#list == 0)
+  if #list == 0 then
+    optionsPage.none:ClearAllPoints(); optionsPage.none:SetPoint("TOPLEFT", 4, y)
+    y = y - 18
+  end
+  optionsPage.fix:ClearAllPoints(); optionsPage.fix:SetPoint("TOPLEFT", 0, y - 2)
+  y = y - 28
+  optionsPage.hint:ClearAllPoints(); optionsPage.hint:SetPoint("TOPLEFT", 0, y - 4)
+  return -(y - 4) + 40
 end
 
 local function refreshOptions()
@@ -371,7 +433,7 @@ local function refreshOptions()
     if row.check then row.check:SetChecked(v and true or false)
     else row.button:SetText(choiceLabel(row.def, v)) end
   end
-  return optionsPage.height or 220
+  return refreshMacroList()
 end
 
 ---------------------------------------------------------------------------

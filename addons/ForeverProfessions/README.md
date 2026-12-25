@@ -1,6 +1,10 @@
-# Forever Professions (v0.2.10)
+# Forever Professions (v0.2.11)
 
 Shows which recipes use an item, and every profession across all your characters. Type `/fp` in game.
+
+## What changed in 0.2.11
+- **Learned at:** the skill a recipe is learned at shows in front of its name on the Recipes page, in the recipe details ("learned at 75") and in item tooltips ("(75)"), when it's known. See "Skill levels" below.
+- **Live counts:** your current character's counts come straight from the game, so the window and tooltips change the moment your bags do, no `/reload`. Other characters still update when you log in on them.
 
 ## Install
 1. Exit WoW.
@@ -55,7 +59,8 @@ A material turns green when one character has enough for the bundle on their own
 ## Where the data comes from
 - **Recipes and their colours:** read when you open a profession window. Colours are as of that moment, so open the window again after skilling up.
 - **Training (from v0.1.3):** recipes you buy at a trainer count as known right away, and Journeyman, Expert and Artisan raise your skill cap right away, no reload or window needed. A just-learned recipe is listed in white under "Just learned" until you open the profession window, which gives its colour. Skill-ups update from the chat message.
-- **Bags** (including the reagent bag): whenever they change. **Bank:** when you open it.
+- **Bags** (including the reagent bag): live for the character you're on, read straight from the game. Saved for your other characters whenever your bags change. **Bank:** the game's count once you've opened your bank this session, else what was saved at your last visit.
+- **Skill levels** ("learned at 75"): from trainer lists (each trainer visit fills in that profession) and the recipe table. Recipes no trainer list has shown yet have no number. About two thirds of your recipes have one now; visiting each profession trainer once fills in most of the rest.
 - **Trainers:** whatever a profession trainer lists when you talk to it. Forever Metrics reads the full list (every filter); Forever Professions adds what it found while you're still at the trainer, and again when you close it.
 - **Other characters** update when you log in on them.
 - **Every recipe in a profession (from v0.2.0):** opening a profession window also saves every recipe the game lists there, learned or not, with its materials, shared by all your characters. Recipes nobody has learned show as **Not learned yet** (grey) in tooltips, the Alt-click panel and the Recipes page, so a material like Pristine Leather shows what it's for even before you can make any of it. `/fp debug` prints how many learned and unlearned recipes each window listed.

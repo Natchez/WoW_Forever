@@ -66,7 +66,8 @@ local function recipeLeft(e)
   else
     sq = e.kind == "learn" and LEARN_SQUARE or (SQUARE[e.diff or 3] or SQUARE[3])
   end
-  return sq .. "|cff" .. col .. (e.n or "?") .. "|r " .. MUTED .. "×" .. (e.need or 1) .. "|r"
+  local sk = e.skill or FP:SkillFor(e.spell)
+  return sq .. "|cff" .. col .. (e.n or "?") .. "|r " .. MUTED .. "×" .. (e.need or 1) .. (sk and ("  (" .. sk .. ")") or "") .. "|r"
 end
 
 -- Crafting materials (and anything a recipe uses) get the "On hand" counts;

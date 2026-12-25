@@ -11,7 +11,7 @@ local FP = ns.FP
 local safe = FP.safe
 
 local cache = { uses = {}, recipe = {} }
-FP:OnChanged(function() cache.uses, cache.index = {}, nil end)
+FP:OnChanged(function() cache.uses, cache.index, cache.skill = {}, nil, nil end)
 
 ---------------------------------------------------------------------------
 -- Items
@@ -53,9 +53,31 @@ function FP:ItemLink(id)
   return "[" .. self:ItemName(id) .. "]"
 end
 
+-- This character's count straight from the game: bags, and bags + bank (the
+-- game remembers the bank after a visit). nil when the game can't say.
+local function liveCount(id)
+  local f = (C_Item and C_Item.GetItemCount) or GetItemCount
+  if not f then return nil end
+  local ok1, bags = pcall(f, id, false)
+  local ok2, all = pcall(f, id, true)
+  bags, all = ok1 and tonumber(safe(bags)), ok2 and tonumber(safe(all))
+  if not bags then return nil end
+  return bags, math.max((all or bags) - bags, 0)
+end
+FP.LiveCount = liveCount
+
 function FP:Have(key, id)
   local c = self:DB().chars[key]
   if not c or not id then return 0 end
+  -- you: live from the game, so counts change the moment your bags do
+  if key == self:CharKey() then
+    local bags, bank = liveCount(id)
+    if bags then
+      -- the bank count from the game is 0 until you've opened it this session
+      if bank == 0 and c.bank and c.bank.items then bank = c.bank.items[id] or 0 end
+      return bags + bank
+    end
+  end
   local n = 0
   if c.bags and c.bags.items then n = n + (c.bags.items[id] or 0) end
   if c.bank and c.bank.items then n = n + (c.bank.items[id] or 0) end
@@ -108,6 +130,13 @@ function FP:Holders(id)
   for key, c in pairs(self:DB().chars) do
     local bags = c.bags and c.bags.items and c.bags.items[id] or 0
     local bank = c.bank and c.bank.items and c.bank.items[id] or 0
+    if key == me then
+      local lb, lk = liveCount(id)
+      if lb then
+        bags = lb
+        if lk > 0 then bank = lk end
+      end
+    end
     if bags + bank > 0 then out[#out + 1] = { key = key, bags = bags, bank = bank, total = bags + bank } end
   end
   table.sort(out, function(a, b)
@@ -128,6 +157,26 @@ function FP:WhoHas(id, need, notKey)
     end
   end
   return best, bestN
+end
+
+-- The skill a recipe is learned at: from any trainer list seen (yours or
+-- Forever Metrics'), the recipe table or what a character saw. nil if unknown.
+function FP:SkillFor(spell)
+  if not spell then return nil end
+  if not cache.skill then
+    local t = {}
+    for _, T in pairs(self:DB().trainers or {}) do
+      for _, r in pairs(T.recipes or {}) do
+        if r.spell and (r.skill or 0) > 0 then t[r.spell] = math.max(t[r.spell] or 0, r.skill) end
+      end
+    end
+    cache.skill = t
+  end
+  local s = cache.skill[spell]
+  if s then return s end
+  local R = self:Recipe(spell)
+  if R and (R.s or 0) > 0 then return R.s end
+  return nil
 end
 
 function FP:Rank(key, prof)

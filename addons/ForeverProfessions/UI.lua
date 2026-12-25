@@ -424,13 +424,15 @@ local function fillDetail(e, pr)
   d.empty:Hide(); d.icon:Show(); d.mh:Show(); d.link:Show()
   d.icon:SetTexture(e.icon or (e.made and FP:ItemIcon(e.made)) or 134400)
   d.name:SetText(colored(e))
+  local sk = e.skill or FP:SkillFor(e.spell)
+  local at = sk and (MUTED .. "  ·  learned at " .. sk .. "|r") or ""
   if e.kind == "other" then
-    d.sub:SetText(pr.prof .. MUTED .. "  ·  not learned yet: taught by a recipe item, a quest or a later trainer|r")
+    d.sub:SetText(pr.prof .. at .. MUTED .. "  ·  not learned yet: taught by a recipe item, a quest or a later trainer|r")
   elseif e.kind == "learn" then
     d.sub:SetText(pr.prof .. MUTED .. "  ·  learn at a trainer: " .. FP:Money(e.cost or 0) .. ", needs skill " .. (e.skill or "?") .. "|r")
   else
     d.sub:SetText(pr.prof .. MUTED .. "  ·  |r" .. (e.diff and ("|cff" .. FP.DIFF_COLOR[e.diff] .. FP.DIFF_LABEL[e.diff] .. "|r")
-      or (MUTED .. "just learned: open your " .. pr.prof .. " window to see its colour|r")))
+      or (MUTED .. "just learned: open your " .. pr.prof .. " window to see its colour|r")) .. at)
   end
   local regs = e.reagents or {}
   for i, g in ipairs(regs) do
@@ -513,7 +515,8 @@ local function fillRecipes()
       r.entry = e
       r.hdr:Hide(); r.icon:Show(); r.name:Show(); r.note:Show()
       r.icon:SetTexture(e.icon or (e.made and FP:ItemIcon(e.made)) or 134400)
-      r.name:SetText(colored(e))
+      local sk = e.skill or FP:SkillFor(e.spell)
+      r.name:SetText((sk and (FAINT .. sk .. "|r  ") or "") .. colored(e))
       if e.kind == "learn" then r.note:SetText(FP:Money(e.cost or 0))
       elseif e.kind == "other" then r.note:SetText("")
       elseif (e.canMake or 0) > 0 then r.note:SetText(GREEN .. "make " .. e.canMake .. "|r")

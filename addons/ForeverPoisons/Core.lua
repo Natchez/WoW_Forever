@@ -135,7 +135,8 @@ function FPO:DB()
   db.prices = db.prices or {}
   db.chars = db.chars or {}
   db.boxes = db.boxes or {}
-  db.lockOk = db.lockOk or {}   -- itemID -> lowest Lockpicking a pick worked at
+  db.lockOk = db.lockOk or {}
+  db.ignoreBoxes = db.ignoreBoxes or {} -- itemID -> true: the lockpicking button skips it   -- itemID -> lowest Lockpicking a pick worked at
   return db
 end
 
@@ -663,6 +664,27 @@ local function slotInfo(bag, slot)
   end
 end
 
+-- Locked things the button should leave alone: rogue diaries (a quest item
+-- that says Locked but isn't picked from your bags) and anything you
+-- Shift-clicked in the box menu.
+FPO.IGNORE_BOX_NAMES = { "diary" }
+function FPO:IsIgnoredBox(id, name)
+  if FPO:DB().ignoreBoxes[id] then return true end
+  name = name or FPO:ItemName(id)
+  if type(name) == "string" then
+    local low = name:lower()
+    for _, w in ipairs(FPO.IGNORE_BOX_NAMES) do
+      if low:find(w, 1, true) then return true end
+    end
+  end
+  return false
+end
+
+function FPO:IgnoreBox(id)
+  FPO:DB().ignoreBoxes[id] = true
+  if FPO:Char().box == id then FPO:Char().box = nil end
+end
+
 -- Items whose tooltip showed they aren't boxes (an item never becomes Locked)
 local notBox = {}
 
@@ -677,7 +699,7 @@ function FPO:ScanBoxes()
   for bag = 0, (NUM_BAG_SLOTS or 4) do
     for slot = 1, numSlots(bag) do
       local it = slotInfo(bag, slot)
-      if it and not notBox[it.id] then
+      if it and not notBox[it.id] and not FPO:IsIgnoredBox(it.id, it.name) then
         local lines = bagLines(bag, slot)
         local t = FPO.ParseBoxLines(lines)
         local known, learned = FPO.byBox[it.id], db.boxes[it.id]
@@ -1337,6 +1359,7 @@ local HELP = {
   "/fpo move  drag the poison bar (or use Edit Mode); /fpo move again to lock",
   "/fpo macro  which macros the macro helper follows (tick them in Options, or add a line #fpo)",
   "/fpo fixkeys  make Shift/Ctrl/Alt + your macro's key press the macro (not bar switching etc.)",
+  "/fpo unignore  bring back boxes you Shift-clicked away in the box menu",
   "/fpo reset  put the bar and macro helper back in the default spot",
   "/fpo scale N  bar size, 0.5 to 2",
   "/fpo options  the Options tab",
@@ -1357,6 +1380,10 @@ function FPO:RegisterSlash()
       if FPO.Macro and not InCombatLockdown() then FPO.Macro:SetEditing(not FPO.Macro:IsEditing()) end
     elseif cmd == "macro" then
       if FPO.Macro then FPO.Macro:Command(val) end
+    elseif cmd == "unignore" then
+      wipe(db.ignoreBoxes)
+      FPO:Print("the lockpicking button uses every box again (diaries stay skipped).")
+      FPO:Changed()
     elseif cmd == "fixkeys" then
       FPO:FixKeys()
     elseif cmd == "reset" then

@@ -1,8 +1,12 @@
-# Forever Poisons (v0.3.2)
+# Forever Poisons (v0.3.3)
 
 Rogue poisons in one spot. A small bar shows the poison on each weapon and puts it back with one click, a lockpicking button picks and opens the lockboxes in your bags, a macro helper shows which spell your Shift/Ctrl macros will cast, and `/fpo` keeps your stock up: set how many of each poison to keep, and one button buys the materials at a vendor and crafts the batches.
 
 Rogues only. On other classes it loads and does nothing.
+
+## What changed in 0.3.3
+- **The lockpicking button skips rogue diaries.** They say Locked but can't be picked from your bags, so the button got stuck on them.
+- **Skip any box:** Shift-click it in the box menu (right-click the button). `/fpo unignore` brings skipped boxes back.
 
 ## What changed in 0.3.2
 - **Lockpicking below the listed skill.** Forever lets you pick some boxes under what their tooltip says (a Sturdy Junkbox lists 175 and picks at 171). When no box is within your skill, the button now shows **try** and still picks the easiest one; the game says no if you really can't. Each pick that works below the listed skill is remembered, so that box counts as pickable from then on.

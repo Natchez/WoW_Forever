@@ -149,7 +149,7 @@ local function lockTooltip(b)
     GameTooltip:SetText("Lockpicking", 1, 1, 1)
     GameTooltip:AddLine("No locked boxes in your bags", 0.66, 0.6, 0.48)
   end
-  GameTooltip:AddLine("Right-click: choose a box", 0.66, 0.6, 0.48)
+  GameTooltip:AddLine("Right-click: choose a box (Shift-click one there to skip it)", 0.66, 0.6, 0.48)
   GameTooltip:Show()
 end
 
@@ -186,7 +186,10 @@ local function makeEntry(i)
   e:SetScript("PostClick", function(self, _, down)
     if down then return end
     if self.poison and self.slot then FPO:Remember(self.slot, self.poison) end
-    if self.box then FPO:ChooseBox(self.box); warned[self.box] = nil end
+    if self.box and IsShiftKeyDown() then
+      FPO:IgnoreBox(self.box)
+      FPO:Print(("%s is skipped from now on. /fpo unignore brings it back."):format(FPO:ItemName(self.box) or "That box"))
+    elseif self.box then FPO:ChooseBox(self.box); warned[self.box] = nil end
     hideMenu()
     FPO:Changed()
   end)

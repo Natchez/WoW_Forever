@@ -1,0 +1,55 @@
+# Forever Totems (v0.1.0)
+
+A totem bar for shamans: your four quick-cast totems, every totem you know one click away, time left on the totems that are down, and a hotkey for any totem. Three layouts to try: a bar, a ring and a totem pole. Type `/ftotem` in game.
+
+Shamans only. On other classes it loads and does nothing.
+
+## What changed in 0.1.0 (first release)
+- New addon, with three layouts (switch in `/ftotem` or with `/ftotem bar`, `/ftotem ring`, `/ftotem pole`), totem sets, timers and hotkeys.
+- Untested in game at release. If something is off, run `/ftotem debug` and say what it prints.
+
+## Install
+1. Exit WoW.
+2. Put the `ForeverTotems` folder in your `Interface\AddOns\` folder, so you end up with `AddOns\ForeverTotems\ForeverTotems.toc`.
+3. Log in on a shaman. The totems show near the bottom middle of the screen.
+
+## Everywhere
+- **Your set:** one totem per element (Earth, Fire, Water, Air). It starts with Strength of Earth, Searing, Mana Spring and Windfury, or the closest you know. Shift-click any totem in a list to make it that element's set totem, or pick in `/ftotem`.
+- **Three sets:** Solo, Duo and Dungeon, each with its own four totems. Switch in `/ftotem` or with `/ftotem set duo`.
+- **Drop set** (the gold SET button): press it once per totem and it drops Earth, Fire, Water, Air in order (each totem uses the global cooldown, so it can't drop all four in one press). It starts over after 10 seconds.
+- **Timers:** a totem that's down shows its time left and a bar along the bottom. A totem that dies or runs out in combat flashes red (not when you use Totemic Recall).
+- **Totemic Recall** and **Totemic Call** (moves your totems to you) get a button once you know them.
+- Unlearned totems show grey with the level you learn them at (turn off in Options).
+
+## Hotkeys
+- `/ftotem keys` (or **Set hotkeys** in Options): hover any totem and press a key. Shift, Ctrl and Alt work. Backspace clears the key, Esc finishes. Every list opens while you do this, so every totem can be hovered.
+- A key on a **set slot** follows your set: bind Q to the Fire slot and Q casts whatever your Fire totem is, in any set. A key on a totem in a **list** always casts that totem.
+- The same keys are under Key Bindings > AddOns > Forever Totems: Drop set, open every totem, your Earth/Fire/Water/Air totem, Totemic Recall and Call, and each totem by name.
+- Keys show on the buttons, like the action bars.
+
+## Bar
+Earth, Fire, Water and Air in a row, then Drop set, Totemic Recall and an arrow. The arrow opens a column above each slot with every totem of that element. Click one to cast it. Options can keep the columns open all the time.
+
+## Ring
+One round button. Click it and a ring opens around it: your set on the inside, every totem on the outside, an element per quarter (Air on top, Fire right, Earth below, Water left). Recall and Call sit between them. Right-click the middle button to drop your set. The ring stays open until you click the middle again, so you can drop several; Options can keep it open all the time.
+
+## Totem pole
+A carved pole, top to bottom: Drop set, then Air, Fire, Water and Earth, with Recall and Call at the roots.
+- Each totem's **spirit bar**, beside it, drains as the totem runs out.
+- **Mouse wheel** on a totem swaps it for the next one of that element (out of combat).
+- **Right-click** a totem to open every totem of that element in a row beside it.
+- When all four totems are down, the pole glows gold.
+
+## Combat
+Everything casts and opens in combat. What's on the buttons (your set, newly learned totems, the layout) only changes out of combat: changes made in a fight apply when it ends. WoW doesn't tell addons whether you're still in range of a totem, so there's no range warning.
+
+## Moving
+Edit Mode moves it, or `/ftotem move` (again to lock). `/ftotem reset` puts it back in the middle.
+
+## Commands
+- `/ftotem` the options window
+- `/ftotem bar`, `/ftotem ring`, `/ftotem pole` switch layout
+- `/ftotem set solo` (or duo, dungeon) switch set
+- `/ftotem keys` set hotkeys
+- `/ftotem move`, `/ftotem reset`
+- `/ftotem debug` print errors in chat. Errors are also saved to `ForeverTotemsDB.errors`.

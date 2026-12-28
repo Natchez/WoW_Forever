@@ -1,0 +1,780 @@
+-- Forever Totems: the three layouts
+--
+--   Bar         Earth, Fire, Water, Air (your set), Drop set, Totemic Recall
+--               and an arrow. The arrow opens a column above each slot with
+--               every totem of that element (or keep them open in Options).
+--   Ring        One button. Click it: a ring opens around it, your set on the
+--               inside, every totem on the outside, an element per quarter.
+--               Right-click it: drop your set (one totem per press).
+--   Totem pole  A carved pole: Drop set on top, then Air, Fire, Water and
+--               Earth, Totemic Recall at the roots. Each totem's spirit bar
+--               drains as it runs out. Mouse wheel on a totem swaps it for
+--               the next one of its element; right-click opens them all in a
+--               row. When all four are down the pole lights up.
+--
+-- Everywhere: click a totem to cast it, Shift-click a totem in a list to
+-- make it that element's set totem. Totems that are down show their time
+-- left; a totem that dies or runs out in combat flashes red.
+--
+-- Casting buttons are SecureActionButtons; the lists open and close through
+-- secure handlers, so they work in combat. What's in them only changes out
+-- of combat. Positioning: Edit Mode, or /ftotem move.
+
+local ADDON, ns = ...
+local FTO = ns.FTO
+local safe = FTO.safe
+local Keys = FTO.Keys
+
+local Layouts = {}
+FTO.Layouts = Layouts
+
+local THEME = {
+  bg     = { 0.086, 0.10, 0.14, 0.85 },
+  border = { 0.24, 0.29, 0.43, 0.95 },
+  gold   = { 0.91, 0.76, 0.48 },
+  wood   = { 0.36, 0.23, 0.13 },
+  woodHi = { 0.52, 0.34, 0.19 },
+}
+local SLOT, SMALL, GAP, PAD = 36, 30, 4, 6
+
+local holder, overlay
+local views = {}      -- bar, ring, pole: { frame, Layout(), toggler, size() }
+local all = {}        -- every button that shows a totem
+local editing, binding, pending = false, false, false
+
+---------------------------------------------------------------------------
+-- Buttons
+---------------------------------------------------------------------------
+
+local function elColor(el)
+  local e = FTO.byElement[el]
+  return e and e.color or THEME.border
+end
+
+local function newButton(name, parent, size, secure)
+  local b = CreateFrame("Button", name, parent, secure ~= false and "SecureActionButtonTemplate" or nil)
+  b:SetSize(size, size)
+  b:RegisterForClicks("AnyUp", "AnyDown")
+  b.edge = b:CreateTexture(nil, "BACKGROUND")
+  b.edge:SetPoint("TOPLEFT", -2, 2); b.edge:SetPoint("BOTTOMRIGHT", 2, -2)
+  b.edge:SetColorTexture(THEME.border[1], THEME.border[2], THEME.border[3], 1)
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetAllPoints()
+  b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+  b.cd:SetAllPoints()
+  if b.cd.SetHideCountdownNumbers then b.cd:SetHideCountdownNumbers(true) end
+  b.key = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
+  b.key:SetPoint("TOPRIGHT", -1, -2)
+  b.time = b:CreateFontString(nil, "OVERLAY", size >= SLOT and "NumberFontNormal" or "NumberFontNormalSmall")
+  b.time:SetPoint("BOTTOM", 0, 2)
+  -- time-left bar along the bottom edge
+  b.bar = b:CreateTexture(nil, "OVERLAY")
+  b.bar:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, -4)
+  b.bar:SetHeight(2)
+  b.bar:Hide()
+  -- glow while its totem is down; red flash when one dies in combat
+  b.glow = b:CreateTexture(nil, "BACKGROUND", nil, -1)
+  b.glow:SetPoint("TOPLEFT", -6, 6); b.glow:SetPoint("BOTTOMRIGHT", 6, -6)
+  b.glow:SetTexture("Interface\\Buttons\\WHITE8x8")
+  b.glow:SetAlpha(0)
+  b.flash = b:CreateTexture(nil, "OVERLAY", nil, 2)
+  b.flash:SetAllPoints()
+  b.flash:SetColorTexture(1, 0.2, 0.15, 0.6)
+  b.flash:SetAlpha(0)
+  local ag = b.flash:CreateAnimationGroup()
+  local a1 = ag:CreateAnimation("Alpha"); a1:SetFromAlpha(0); a1:SetToAlpha(1); a1:SetDuration(0.25); a1:SetOrder(1)
+  local a2 = ag:CreateAnimation("Alpha"); a2:SetFromAlpha(1); a2:SetToAlpha(0); a2:SetDuration(0.35); a2:SetOrder(2)
+  ag:SetLoopingType("REPEAT")
+  b.flashAnim = ag
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  all[#all + 1] = b
+  return b
+end
+
+local function setColor(b, el)
+  local c = elColor(el)
+  b.edge:SetColorTexture(c[1] * 0.8, c[2] * 0.8, c[3] * 0.8, 1)
+  b.bar:SetColorTexture(c[1], c[2], c[3], 1)
+  b.glow:SetVertexColor(c[1], c[2], c[3])
+end
+
+local function setSpell(b, spell)
+  if b.spellFor == spell then return end
+  b:SetAttribute("type1", spell and "spell" or nil)
+  b:SetAttribute("spell1", spell)
+  b.spellFor = spell
+end
+
+local function tooltip(self)
+  if editing then return end
+  GameTooltip:SetOwner(self, "ANCHOR_TOP")
+  local t = self.totem
+  if t then
+    local id = FTO:Known(t) or t.ranks[1]
+    if GameTooltip.SetSpellByID then pcall(GameTooltip.SetSpellByID, GameTooltip, id)
+    else GameTooltip:SetText(t.name, 1, 1, 1) end
+    if not FTO:Known(t) then
+      GameTooltip:AddLine(t.talent and "A talent" or ("Learned at level %d"):format(t.lv), 1, 0.42, 0.42)
+    end
+    local a = FTO:IsDown(t)
+    if a and a.left then GameTooltip:AddLine(("Down: %s left"):format(FTO.Clock(a.left)), 0.5, 0.83, 0.42) end
+  elseif self.tip then
+    GameTooltip:SetText(self.tip[1], 1, 1, 1)
+  end
+  for i = 2, #(self.tip or {}) do GameTooltip:AddLine(self.tip[i], 0.66, 0.6, 0.48) end
+  if self.pick and t and FTO:Known(t) and FTO:SetTotem(t.el) ~= t then
+    GameTooltip:AddLine(("Shift-click: make it your %s totem"):format(FTO.byElement[t.el].name), 0.66, 0.6, 0.48)
+  end
+  local k = Keys.KeyFor(self.bindCmd)
+  if k then GameTooltip:AddLine("Key: " .. k, 0.5, 0.71, 1) end
+  if binding then GameTooltip:AddLine("Press a key to bind it here. Backspace clears.", 0.5, 0.71, 1) end
+  GameTooltip:Show()
+end
+
+-- Put a totem on a button (out of combat). opts: set = true for a set slot
+-- (its key follows your set), pick = true lets Shift-click pick it.
+local function assign(b, t, opts)
+  opts = opts or {}
+  b.totem, b.el, b.set, b.pick = t, t and t.el or opts.el, opts.set, opts.pick
+  if not t then
+    setSpell(b, nil)
+    b.icon:SetTexture(nil)
+    b.bindCmd = opts.set and opts.el and Keys.SetCmd(opts.el) or nil
+    b.bindLabel = opts.el and ("your " .. FTO.byElement[opts.el].name .. " totem") or nil
+    setColor(b, opts.el)
+    b.icon:SetColorTexture(0.1, 0.1, 0.12, 0.8)
+    return
+  end
+  local known = FTO:Known(t)
+  setSpell(b, known and FTO:SpellName(t) or nil)
+  if opts.pick then
+    b:SetAttribute("shift-type1", "macro")
+    b:SetAttribute("shift-macrotext1", "/stopmacro")
+  end
+  b.icon:SetTexture(FTO:SpellIcon(t))
+  b.icon:SetDesaturated(not known)
+  b.icon:SetAlpha(known and 1 or 0.4)
+  setColor(b, t.el)
+  if opts.set then
+    b.bindCmd, b.bindLabel = Keys.SetCmd(t.el), "your " .. FTO.byElement[t.el].name .. " totem"
+  else
+    b.bindCmd, b.bindLabel = Keys.TotemCmd(t), t.name
+  end
+end
+
+local function onPostClick(self, button, down)
+  if down or editing then return end
+  if self.pick and self.totem and IsShiftKeyDown() and button == "LeftButton" then
+    if InCombatLockdown() then FTO:Print("pick totems after the fight."); return end
+    if FTO:Known(self.totem) then
+      FTO:PickSetTotem(self.totem)
+      FTO:Print(("%s is your %s totem now."):format(self.totem.name, FTO.byElement[self.totem.el].name))
+    end
+  end
+end
+
+local function totemButton(name, parent, size)
+  local b = newButton(name, parent, size)
+  b:SetScript("OnEnter", tooltip)
+  b:SetScript("PostClick", onPostClick)
+  return b
+end
+
+-- Tool buttons: Drop set (macro) and Totemic Recall / Call (spells)
+local function dropButton(name, parent, size)
+  local b = newButton(name, parent, size)
+  b:SetAttribute("type1", "macro")
+  b.icon:SetColorTexture(0.12, 0.13, 0.18, 1)
+  b.grad = b:CreateTexture(nil, "ARTWORK", nil, 1)
+  b.grad:SetAllPoints()
+  b.grad:SetTexture("Interface\\Buttons\\WHITE8x8")
+  if b.grad.SetGradient and CreateColor then
+    pcall(b.grad.SetGradient, b.grad, "HORIZONTAL", CreateColor(0.79, 0.58, 0.29, 0.9), CreateColor(0.29, 0.66, 0.93, 0.9))
+  else
+    b.grad:SetVertexColor(0.6, 0.5, 0.4, 0.9)
+  end
+  b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  b.label:SetPoint("CENTER", 0, 1)
+  b.label:SetText("SET")
+  b.label:SetTextColor(0.05, 0.05, 0.08)
+  b.edge:SetColorTexture(THEME.gold[1], THEME.gold[2], THEME.gold[3], 1)
+  b.bindCmd, b.bindLabel = Keys.DROP, "Drop set"
+  b.tip = { "Drop set", "Click once per totem: Earth, Fire, Water, Air.", "Starts over after 10 seconds." }
+  b:SetScript("OnEnter", tooltip)
+  return b
+end
+
+local function toolButton(name, parent, size, tool, cmd)
+  local b = newButton(name, parent, size)
+  b.tool, b.bindCmd, b.bindLabel = tool, cmd, tool.name
+  b:SetScript("OnEnter", function(self)
+    if editing then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    local id = FTO:Known(tool) or tool.ranks[1]
+    if GameTooltip.SetSpellByID then pcall(GameTooltip.SetSpellByID, GameTooltip, id) else GameTooltip:SetText(tool.name) end
+    local k = Keys.KeyFor(self.bindCmd)
+    if k then GameTooltip:AddLine("Key: " .. k, 0.5, 0.71, 1) end
+    GameTooltip:Show()
+  end)
+  return b
+end
+
+local function updateTool(b)
+  local known = FTO:Known(b.tool)
+  setSpell(b, known and FTO:SpellName(b.tool) or nil)
+  b.icon:SetTexture(FTO:SpellIcon(b.tool))
+  return known
+end
+
+-- A frame that secure handlers may show and hide in combat
+local function popFrame(name, parent)
+  local f = CreateFrame("Frame", name, parent, "SecureFrameTemplate")
+  f:SetSize(1, 1)
+  f:Hide()
+  return f
+end
+
+-- Hidden secure button that toggles pops: refs[1] toggles; with `others`
+-- they're hidden first (one row open at a time). all = true toggles every
+-- ref together.
+local function toggler(name, parent, pops, opts)
+  local t = CreateFrame("Button", name, parent, "SecureHandlerClickTemplate")
+  t:SetSize(1, 1)
+  for i, p in ipairs(pops) do t:SetFrameRef("p" .. i, p) end
+  t:SetAttribute("n", #pops)
+  if opts and opts.together then
+    t:SetAttribute("_onclick", [[
+      local n = self:GetAttribute("n")
+      local open = false
+      for i = 1, n do if self:GetFrameRef("p" .. i):IsShown() then open = true end end
+      for i = 1, n do local p = self:GetFrameRef("p" .. i); if open then p:Hide() else p:Show() end end
+    ]])
+  else
+    t:SetAttribute("_onclick", [[
+      local p = self:GetFrameRef("p1")
+      local wasOpen = p:IsShown()
+      local n = self:GetAttribute("n")
+      for i = 2, n do self:GetFrameRef("p" .. i):Hide() end
+      if wasOpen then p:Hide() else p:Show() end
+    ]])
+  end
+  return t
+end
+
+-- A pool of totem buttons for lists
+local function pool(prefix, parent, size)
+  local list = {}
+  return function(i)
+    if not list[i] then list[i] = totemButton(prefix .. i, parent, size) end
+    return list[i]
+  end, list
+end
+
+local function hideRest(list, from)
+  for i = from, #list do
+    local b = list[i]
+    b.totem, b.bindCmd = nil, nil
+    setSpell(b, nil)
+    b:Hide()
+  end
+end
+
+---------------------------------------------------------------------------
+-- Bar
+---------------------------------------------------------------------------
+
+local function buildBar()
+  local v = { name = "bar" }
+  local f = CreateFrame("Frame", "ForeverTotemsBar", holder)
+  f:SetAllPoints()
+  v.frame = f
+  v.slots = {}
+  for i, e in ipairs(FTO.ELEMENTS) do
+    local b = totemButton("ForeverTotemsBarSlot" .. i, f, SLOT)
+    b:SetPoint("BOTTOMLEFT", PAD + (i - 1) * (SLOT + GAP), PAD)
+    v.slots[i] = b
+  end
+  v.drop = dropButton("ForeverTotemsBarDrop", f, SLOT)
+  v.drop:SetPoint("BOTTOMLEFT", v.slots[4], "BOTTOMRIGHT", GAP * 2, 0)
+  v.recall = toolButton("ForeverTotemsBarRecall", f, SMALL, FTO.RECALL, Keys.RECALL)
+  v.recall:SetPoint("BOTTOMLEFT", v.drop, "BOTTOMRIGHT", GAP, 0)
+  v.cols = popFrame("ForeverTotemsBarColumns", f)
+  v.cols:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, PAD + SLOT + GAP + 2)
+  v.get, v.list = pool("ForeverTotemsBarList", v.cols, SMALL)
+  v.toggle = toggler("ForeverTotemsBarToggle", f, { v.cols })
+  -- the visible arrow clicks the toggler
+  v.arrow = newButton("ForeverTotemsBarArrow", f, 18)
+  v.arrow:SetSize(16, SLOT)
+  v.arrow:SetAttribute("type1", "click")
+  v.arrow:SetAttribute("clickbutton1", v.toggle)
+  v.arrow.icon:SetTexture("Interface\\Buttons\\Arrow-Up-Up")
+  v.arrow.icon:SetTexCoord(0, 1, 0, 1)
+  v.arrow.bindCmd, v.arrow.bindLabel = Keys.OPEN, "Open / close every totem"
+  v.arrow.tip = { "Every totem", "Opens and closes a column of every totem above each slot." }
+  v.arrow:SetScript("OnEnter", tooltip)
+
+  function v.Layout()
+    local unl = FTO:GetSetting("unlearned")
+    local n, tallest = 0, 0
+    for i, e in ipairs(FTO.ELEMENTS) do
+      assign(v.slots[i], FTO:SetTotem(e.key), { set = true, el = e.key })
+      local list = FTO:Totems(e.key, unl)
+      tallest = math.max(tallest, #list)
+      for r, x in ipairs(list) do
+        n = n + 1
+        local b = v.get(n)
+        assign(b, x.t, { pick = true })
+        b:ClearAllPoints()
+        b:SetPoint("BOTTOMLEFT", v.cols, "BOTTOMLEFT", PAD + (i - 1) * (SLOT + GAP) + (SLOT - SMALL) / 2, (r - 1) * (SMALL + GAP))
+        b:Show()
+      end
+    end
+    hideRest(v.list, n + 1)
+    local x = PAD + 4 * (SLOT + GAP) + GAP + SLOT
+    local hasRecall = updateTool(v.recall)
+    v.recall:SetShown(hasRecall and true or false)
+    if hasRecall then x = x + GAP + SMALL end
+    local open = FTO:GetSetting("barOpen")
+    v.arrow:ClearAllPoints()
+    v.arrow:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", x + GAP, PAD)
+    v.arrow:SetShown(not open)
+    if not open then x = x + GAP + 16 end
+    v.drop:SetAttribute("macrotext1", FTO:DropMacro())
+    if open then v.cols:Show() end
+    v.width = x + PAD
+    v.height = PAD * 2 + SLOT
+    v.colsHeight = tallest * (SMALL + GAP)
+  end
+  function v.Size() return v.width or 200, v.height or 48 end
+  v.toggler = v.toggle
+  v.pops = { v.cols }
+  v.setButtons = v.slots
+  return v
+end
+
+---------------------------------------------------------------------------
+-- Ring
+---------------------------------------------------------------------------
+
+local R1, R2, RINNER, ROUTER, RCENTER = 50, 96, 32, 26, 38
+
+local function buildRing()
+  local v = { name = "ring" }
+  local size = (R2 + ROUTER) * 2 + 8
+  local f = CreateFrame("Frame", "ForeverTotemsRing", holder)
+  f:SetAllPoints()
+  v.frame = f
+  v.ring = popFrame("ForeverTotemsRingPop", f)
+  v.ring:SetAllPoints(f)
+  -- faint element quarters behind the ring
+  v.quarters = {}
+  for i, e in ipairs(FTO.ELEMENTS) do
+    local q = v.ring:CreateTexture(nil, "BACKGROUND")
+    q:SetSize(R2 + ROUTER, R2 + ROUTER)
+    q:SetTexture("Interface\\Buttons\\WHITE8x8")
+    q:SetVertexColor(e.color[1], e.color[2], e.color[3], 0.08)
+    v.quarters[i] = q
+  end
+  v.disc = v.ring:CreateTexture(nil, "BACKGROUND", nil, 1)
+  v.disc:SetPoint("CENTER")
+  v.disc:SetSize(R1 * 2 + RINNER + 8, R1 * 2 + RINNER + 8)
+  v.disc:SetTexture("Interface\\Buttons\\WHITE8x8")
+  if v.disc.SetMask then pcall(v.disc.SetMask, v.disc, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+  v.disc:SetVertexColor(0.05, 0.06, 0.09, 0.85)
+  v.inner = {}
+  for i, e in ipairs(FTO.ELEMENTS) do
+    local b = totemButton("ForeverTotemsRingSet" .. i, v.ring, RINNER)
+    local a = math.rad(e.angle)
+    b:SetPoint("CENTER", f, "CENTER", R1 * math.cos(a), R1 * math.sin(a))
+    v.inner[i] = b
+  end
+  v.recall = toolButton("ForeverTotemsRingRecall", v.ring, 22, FTO.RECALL, Keys.RECALL)
+  v.recall:SetPoint("CENTER", f, "CENTER", R1 * 0.75, -R1 * 0.75)
+  v.call = toolButton("ForeverTotemsRingCall", v.ring, 22, FTO.CALL, Keys.CALL)
+  v.call:SetPoint("CENTER", f, "CENTER", -R1 * 0.75, -R1 * 0.75)
+  v.get, v.list = pool("ForeverTotemsRingList", v.ring, ROUTER)
+  v.toggle = toggler("ForeverTotemsRingToggle", f, { v.ring })
+  v.center = newButton("ForeverTotemsRingCenter", f, RCENTER)
+  v.center:SetPoint("CENTER")
+  v.center:SetAttribute("type1", "click")
+  v.center:SetAttribute("clickbutton1", v.toggle)
+  v.center:SetAttribute("type2", "macro")
+  v.center.icon:SetTexture(136232)
+  if v.center.icon.SetMask then pcall(v.center.icon.SetMask, v.center.icon, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+  v.center.edge:SetColorTexture(THEME.gold[1], THEME.gold[2], THEME.gold[3], 1)
+  v.center.bindCmd, v.center.bindLabel = Keys.OPEN, "the totem ring"
+  v.center.tip = { "Totem ring", "Click: open or close the ring.", "Right-click: drop your set (once per totem)." }
+  v.center:SetScript("OnEnter", tooltip)
+
+  function v.Layout()
+    local unl = FTO:GetSetting("unlearned")
+    local n = 0
+    for i, e in ipairs(FTO.ELEMENTS) do
+      assign(v.inner[i], FTO:SetTotem(e.key), { set = true, el = e.key })
+      local list = FTO:Totems(e.key, unl)
+      local k = #list
+      local span = math.min(80, 16 * math.max(k - 1, 0))
+      for j, x in ipairs(list) do
+        n = n + 1
+        local b = v.get(n)
+        assign(b, x.t, { pick = true })
+        local ang = e.angle + (k > 1 and (span / 2 - span * (j - 1) / (k - 1)) or 0)
+        local a = math.rad(ang)
+        b:ClearAllPoints()
+        b:SetPoint("CENTER", f, "CENTER", R2 * math.cos(a), R2 * math.sin(a))
+        b:Show()
+      end
+      -- quarter tile behind the element
+      local q = v.quarters[i]
+      q:ClearAllPoints()
+      local a = math.rad(e.angle)
+      q:SetPoint("CENTER", f, "CENTER", (R1 + R2) / 2 * math.cos(a), (R1 + R2) / 2 * math.sin(a))
+    end
+    hideRest(v.list, n + 1)
+    v.recall:SetShown(updateTool(v.recall) and true or false)
+    v.call:SetShown(updateTool(v.call) and true or false)
+    v.center:SetAttribute("macrotext2", FTO:DropMacro())
+    if FTO:GetSetting("ringOpen") then v.ring:Show() end
+  end
+  function v.Size() return size, size end
+  v.toggler = v.toggle
+  v.pops = { v.ring }
+  v.setButtons = v.inner
+  return v
+end
+
+---------------------------------------------------------------------------
+-- Totem pole
+---------------------------------------------------------------------------
+
+local POLE_ORDER = { "air", "fire", "water", "earth" } -- top to bottom
+local SEG = 36
+
+local function buildPole()
+  local v = { name = "pole" }
+  local f = CreateFrame("Frame", "ForeverTotemsPole", holder)
+  f:SetAllPoints()
+  v.frame = f
+  -- the carved post behind everything
+  v.post = f:CreateTexture(nil, "BACKGROUND")
+  v.post:SetPoint("TOP", f, "TOP", 0, -PAD)
+  v.post:SetPoint("BOTTOM", f, "BOTTOM", 0, PAD)
+  v.post:SetWidth(SEG + 14)
+  v.post:SetColorTexture(THEME.wood[1], THEME.wood[2], THEME.wood[3], 0.95)
+  v.postHi = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+  v.postHi:SetPoint("TOPLEFT", v.post, "TOPLEFT", 3, 0)
+  v.postHi:SetPoint("BOTTOMLEFT", v.post, "BOTTOMLEFT", 3, 0)
+  v.postHi:SetWidth(4)
+  v.postHi:SetColorTexture(THEME.woodHi[1], THEME.woodHi[2], THEME.woodHi[3], 0.9)
+  -- gold aura when all four are down
+  v.aura = f:CreateTexture(nil, "BACKGROUND", nil, -2)
+  v.aura:SetPoint("TOPLEFT", v.post, "TOPLEFT", -6, 6)
+  v.aura:SetPoint("BOTTOMRIGHT", v.post, "BOTTOMRIGHT", 6, -6)
+  v.aura:SetColorTexture(THEME.gold[1], THEME.gold[2], THEME.gold[3], 0.35)
+  v.aura:Hide()
+  local ag = v.aura:CreateAnimationGroup()
+  local a1 = ag:CreateAnimation("Alpha"); a1:SetFromAlpha(0.3); a1:SetToAlpha(1); a1:SetDuration(0.9); a1:SetOrder(1)
+  local a2 = ag:CreateAnimation("Alpha"); a2:SetFromAlpha(1); a2:SetToAlpha(0.3); a2:SetDuration(0.9); a2:SetOrder(2)
+  ag:SetLoopingType("REPEAT")
+  v.auraAnim = ag
+
+  v.drop = dropButton("ForeverTotemsPoleDrop", f, SEG)
+  v.drop:SetHeight(24)
+  v.drop:SetPoint("TOP", f, "TOP", 0, -PAD - 2)
+
+  v.segs, v.rows, v.spirits = {}, {}, {}
+  local rows = {}
+  for i, el in ipairs(POLE_ORDER) do
+    local row = popFrame("ForeverTotemsPoleRow" .. i, f)
+    row:SetSize(1, SMALL)
+    rows[i] = row
+    v.rows[i] = row
+  end
+  v.toggles = {}
+  for i, el in ipairs(POLE_ORDER) do
+    local refs = { rows[i] }
+    for j = 1, #rows do if j ~= i then refs[#refs + 1] = rows[j] end end
+    v.toggles[i] = toggler("ForeverTotemsPoleToggle" .. i, f, refs)
+  end
+  v.toggleAll = toggler("ForeverTotemsPoleToggleAll", f, rows, { together = true })
+
+  for i, el in ipairs(POLE_ORDER) do
+    local b = totemButton("ForeverTotemsPoleSeg" .. i, f, SEG)
+    b:SetPoint("TOP", v.drop, "BOTTOM", 0, -(GAP + 4) - (i - 1) * (SEG + GAP + 4))
+    b:SetAttribute("type2", "click")
+    b:SetAttribute("clickbutton2", v.toggles[i])
+    b:EnableMouseWheel(true)
+    b:SetScript("OnMouseWheel", function(_, delta)
+      if InCombatLockdown() or editing then return end
+      FTO:CycleSetTotem(el, delta > 0 and -1 or 1)
+    end)
+    b.tip = { nil }
+    -- carved band in the element's colour across the post
+    local band = f:CreateTexture(nil, "BACKGROUND", nil, 2)
+    local c = elColor(el)
+    band:SetPoint("LEFT", b, "LEFT", -7, 0); band:SetPoint("RIGHT", b, "RIGHT", 7, 0)
+    band:SetHeight(SEG + 6)
+    band:SetColorTexture(c[1] * 0.55, c[2] * 0.55, c[3] * 0.55, 0.9)
+    -- spirit bar: drains as the totem runs out
+    local sp = f:CreateTexture(nil, "ARTWORK")
+    sp:SetPoint("BOTTOMLEFT", b, "BOTTOMRIGHT", 9, 0)
+    sp:SetWidth(4)
+    sp:SetColorTexture(c[1], c[2], c[3], 1)
+    sp:Hide()
+    v.spirits[i] = sp
+    local row = rows[i]
+    row:SetPoint("LEFT", b, "RIGHT", 18, 0)
+    v.segs[i] = b
+  end
+  v.recall = toolButton("ForeverTotemsPoleRecall", f, 24, FTO.RECALL, Keys.RECALL)
+  v.recall:SetPoint("TOP", v.segs[#v.segs], "BOTTOM", -14, -GAP - 4)
+  v.call = toolButton("ForeverTotemsPoleCall", f, 24, FTO.CALL, Keys.CALL)
+  v.call:SetPoint("TOP", v.segs[#v.segs], "BOTTOM", 14, -GAP - 4)
+  v.get, v.list = pool("ForeverTotemsPoleList", f, SMALL)
+
+  function v.Layout()
+    local unl = FTO:GetSetting("unlearned")
+    local n = 0
+    for i, el in ipairs(POLE_ORDER) do
+      local b = v.segs[i]
+      assign(b, FTO:SetTotem(el), { set = true, el = el })
+      b.tip = { nil, "Mouse wheel: next " .. FTO.byElement[el].name .. " totem", "Right-click: all " .. FTO.byElement[el].name .. " totems" }
+      local list = FTO:Totems(el, unl)
+      for j, x in ipairs(list) do
+        n = n + 1
+        local lb = v.get(n)
+        lb:SetParent(v.rows[i])
+        assign(lb, x.t, { pick = true })
+        lb:ClearAllPoints()
+        lb:SetPoint("LEFT", v.rows[i], "LEFT", (j - 1) * (SMALL + GAP), 0)
+        lb:Show()
+      end
+    end
+    hideRest(v.list, n + 1)
+    local r1 = updateTool(v.recall) and true or false
+    local r2 = updateTool(v.call) and true or false
+    v.recall:SetShown(r1); v.call:SetShown(r2)
+    v.drop:SetAttribute("macrotext1", FTO:DropMacro())
+    v.height = PAD * 2 + 26 + #POLE_ORDER * (SEG + GAP + 4) + ((r1 or r2) and 32 or 6)
+  end
+  function v.Size() return SEG + 28, v.height or 220 end
+  v.toggler = v.toggleAll
+  v.pops = rows
+  v.setButtons = v.segs
+  return v
+end
+
+---------------------------------------------------------------------------
+-- Showing the current layout
+---------------------------------------------------------------------------
+
+local function current() return views[FTO:GetSetting("layout")] or views.bar end
+
+function Layouts:Toggler()
+  local v = current()
+  return v and v.toggler or nil
+end
+
+local function savePosition()
+  local p, _, rp, x, y = holder:GetPoint()
+  if p then FTO:DB().point = { p, "UIParent", rp, x, y } end
+end
+
+function Layouts:ApplyPosition()
+  if not holder or InCombatLockdown() then return end
+  local pt = FTO:DB().point
+  holder:ClearAllPoints()
+  holder:SetPoint(pt[1], UIParent, pt[3], pt[4], pt[5])
+  holder:SetScale(FTO:GetSetting("scale") or 1)
+end
+
+-- Rebuild what's on the buttons (out of combat)
+function Layouts:Layout()
+  if not holder then return end
+  if InCombatLockdown() then pending = true; return end
+  pending = false
+  local cur = current()
+  for name, v in pairs(views) do
+    if v ~= cur then
+      v.frame:Hide()
+      for _, p in ipairs(v.pops or {}) do p:Hide() end
+    end
+  end
+  cur.Layout()
+  cur.frame:Show()
+  -- keep the middle where it was while the size changes
+  local w, h = cur.Size()
+  local cx, cy = holder:GetCenter()
+  holder:SetSize(w, h)
+  if cx and cy then
+    holder:ClearAllPoints()
+    holder:SetPoint("CENTER", UIParent, "BOTTOMLEFT", cx, cy)
+    savePosition()
+  end
+  if binding then for _, p in ipairs(cur.pops or {}) do p:Show() end end
+  holder:Show()
+  Layouts:Hotkeys()
+  Layouts:Tick()
+end
+
+function Layouts:Hotkeys()
+  local show = FTO:GetSetting("hotkeys")
+  for _, b in ipairs(all) do
+    local k = show and Keys.KeyFor(b.bindCmd)
+    b.key:SetText(k and Keys.Short(k) or "")
+  end
+end
+
+-- Timers, glows, cooldowns (any time, also in combat)
+function Layouts:Tick()
+  if not holder or not holder:IsShown() then return end
+  local timers = FTO:GetSetting("timers")
+  local downs = {}
+  for _, e in ipairs(FTO.ELEMENTS) do downs[e.key] = FTO:Active(e.key) end
+  for _, b in ipairs(all) do
+    if b:IsVisible() and b.totem then
+      local a = downs[b.totem.el]
+      local mine = a and (b.set or FTO:IsDown(b.totem)) and a or nil
+      if mine and mine.left and timers then
+        b.time:SetText(FTO.Clock(mine.left))
+        local frac = (mine.duration and mine.duration > 0) and math.max(0, math.min(1, mine.left / mine.duration)) or 0
+        b.bar:SetWidth(math.max(1, b:GetWidth() * frac))
+        b.bar:Show()
+      else
+        b.time:SetText(""); b.bar:Hide()
+      end
+      b.glow:SetAlpha(mine and 0.35 or 0)
+      local s, d = FTO:Cooldown(b.totem)
+      if d and d > 1.6 then b.cd:SetCooldown(s, d) else b.cd:Clear() end
+    end
+  end
+  -- totem pole: spirit bars and the aura
+  local pole = views.pole
+  if pole and pole.frame:IsShown() then
+    local up = 0
+    for i, el in ipairs(POLE_ORDER) do
+      local a, sp = downs[el], pole.spirits[i]
+      if a then up = up + 1 end
+      if a and a.left and a.duration and a.duration > 0 then
+        sp:SetHeight(math.max(1, SEG * math.min(1, a.left / a.duration)))
+        sp:Show()
+      else
+        sp:Hide()
+      end
+    end
+    local awake = up == #POLE_ORDER
+    pole.aura:SetShown(awake)
+    if awake and not pole.auraAnim:IsPlaying() then pole.auraAnim:Play()
+    elseif not awake then pole.auraAnim:Stop() end
+  end
+end
+
+function Layouts:Flash(el)
+  for _, b in ipairs(all) do
+    if b.set and b.el == el and b:IsVisible() then
+      b.flashAnim:Play()
+      C_Timer.After(2.4, function() b.flashAnim:Stop(); b.flash:SetAlpha(0) end)
+    end
+  end
+end
+
+-- Bind mode: open every list so each totem can be hovered
+function Layouts:BindMode(on)
+  binding = on
+  if InCombatLockdown() then return end
+  local cur = current()
+  for _, p in ipairs(cur.pops or {}) do
+    if on then p:Show()
+    elseif not ((cur.name == "bar" and FTO:GetSetting("barOpen")) or (cur.name == "ring" and FTO:GetSetting("ringOpen"))) then p:Hide() end
+  end
+  Layouts:Hotkeys()
+end
+
+---------------------------------------------------------------------------
+-- Edit Mode and /ftotem move
+---------------------------------------------------------------------------
+
+local function enterEdit()
+  if not holder or InCombatLockdown() then return end
+  editing = true
+  overlay:Show()
+end
+
+local function exitEdit()
+  if not holder or not editing then return end
+  editing = false
+  overlay:Hide()
+  holder:StopMovingOrSizing()
+  if not InCombatLockdown() then savePosition() end
+end
+
+function Layouts:ToggleMove()
+  if not holder then return end
+  if InCombatLockdown() then FTO:Print("can't move the totems in combat."); return end
+  if editing then exitEdit(); FTO:Print("locked.")
+  else enterEdit(); FTO:Print("drag the totems, then /ftotem move again to lock.") end
+end
+
+function Layouts:Editing() return editing end
+
+---------------------------------------------------------------------------
+-- Build (from Core on PLAYER_LOGIN, shamans only)
+---------------------------------------------------------------------------
+
+function Layouts:Build()
+  holder = CreateFrame("Frame", "ForeverTotemsFrame", UIParent)
+  holder:SetFrameStrata("MEDIUM")
+  holder:SetClampedToScreen(true)
+  holder:SetMovable(true)
+  holder:SetSize(200, 48)
+  Layouts:ApplyPosition()
+
+  views.bar = buildBar()
+  views.ring = buildRing()
+  views.pole = buildPole()
+  -- plain panel behind the bar only (the ring and pole draw their own)
+  local bg = views.bar.frame:CreateTexture(nil, "BACKGROUND", nil, -3)
+  bg:SetPoint("BOTTOMLEFT"); bg:SetPoint("BOTTOMRIGHT")
+  bg:SetHeight(PAD * 2 + SLOT)
+  bg:SetColorTexture(THEME.bg[1], THEME.bg[2], THEME.bg[3], THEME.bg[4])
+
+  overlay = CreateFrame("Frame", nil, holder, "BackdropTemplate")
+  overlay:SetPoint("TOPLEFT", -3, 3); overlay:SetPoint("BOTTOMRIGHT", 3, -3)
+  overlay:SetFrameLevel((holder:GetFrameLevel() or 1) + 40)
+  if overlay.SetBackdrop then
+    overlay:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 2 })
+    overlay:SetBackdropColor(0.1, 0.45, 0.85, 0.25)
+    overlay:SetBackdropBorderColor(0.3, 0.65, 1, 0.9)
+  end
+  overlay:EnableMouse(true)
+  overlay:RegisterForDrag("LeftButton")
+  overlay:SetScript("OnDragStart", function() if not InCombatLockdown() then holder:StartMoving() end end)
+  overlay:SetScript("OnDragStop", function()
+    holder:StopMovingOrSizing()
+    if not InCombatLockdown() then savePosition() end
+  end)
+  local lbl = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  lbl:SetPoint("BOTTOM", overlay, "TOP", 0, 2)
+  lbl:SetText("Forever Totems")
+  overlay:Hide()
+
+  if EventRegistry and EventRegistry.RegisterCallback then
+    EventRegistry:RegisterCallback("EditMode.Enter", enterEdit, Layouts)
+    EventRegistry:RegisterCallback("EditMode.Exit", exitEdit, Layouts)
+  end
+  FTO:OnChanged(function() Layouts:Layout() end)
+  for _, key in ipairs({ "layout", "unlearned", "barOpen", "ringOpen" }) do
+    FTO:OnSetting(key, function()
+      if InCombatLockdown() then pending = true; return end
+      -- closing "keep open" closes the list too
+      for _, v in pairs(views) do for _, p in ipairs(v.pops or {}) do p:Hide() end end
+      Layouts:Layout()
+    end)
+  end
+  FTO:OnSetting("scale", function() Layouts:ApplyPosition() end)
+  FTO:OnSetting("hotkeys", function() Layouts:Hotkeys() end)
+  FTO:OnSetting("timers", function() Layouts:Tick() end)
+  C_Timer.NewTicker(0.25, function() FTO:Try("tick", Layouts.Tick, Layouts) end)
+end

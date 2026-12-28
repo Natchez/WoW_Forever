@@ -11,6 +11,7 @@ Our addons for World of Warcraft: Forever.
 | [ForeverBuffs](addons/ForeverBuffs) | 0.1.2 | A row of icons for the self-buffs you're missing; click one to cast it. Type `/fb` in game. See its [README](addons/ForeverBuffs/README.md). |
 | [ForeverPoisons](addons/ForeverPoisons) | 0.3.3 | Rogue poisons in one spot: a bar to reapply them (right-click to pick another), a button that picks and opens your lockboxes, a helper that shows which spell your Shift/Ctrl macros will cast, and restock targets that buy materials and craft in a few clicks. Type `/fpo` in game. See its [README](addons/ForeverPoisons/README.md). |
 | [ForeverMage](addons/ForeverMage) | 0.2.1 | Mage kit: an on-screen bar (teleports and portals; eat and drink in a click; mana gem), water and food topped up and traded, and reagent keep amounts with a one-click restock. Type `/fmage` in game. See its [README](addons/ForeverMage/README.md). |
+| [ForeverTotems](addons/ForeverTotems) | 0.1.0 | Shaman totems: a quick-cast set of four, every totem you know a click away, timers, totem sets and a hotkey for any totem. Three layouts: bar, ring and totem pole. Type `/ftotem` in game. See its [README](addons/ForeverTotems/README.md). |
 
 ## Layout
 

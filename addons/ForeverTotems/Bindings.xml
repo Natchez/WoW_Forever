@@ -1,0 +1,31 @@
+<Bindings>
+  <Binding name="CLICK ForeverTotemsDrop:LeftButton" header="FOREVERTOTEMS" category="ADDONS"/>
+  <Binding name="CLICK ForeverTotemsOpen:LeftButton" category="ADDONS"/>
+  <Binding name="CLICK ForeverTotemsSet1:LeftButton" category="ADDONS"/>
+  <Binding name="CLICK ForeverTotemsSet2:LeftButton" category="ADDONS"/>
+  <Binding name="CLICK ForeverTotemsSet3:LeftButton" category="ADDONS"/>
+  <Binding name="CLICK ForeverTotemsSet4:LeftButton" category="ADDONS"/>
+  <Binding name="CLICK ForeverTotemsRecall:LeftButton" category="ADDONS"/>
+  <Binding name="CLICK ForeverTotemsCall:LeftButton" category="ADDONS"/>
+  <Binding name="CLICK ForeverTotemsKey1:LeftButton" category="ADDONS"/>  <!-- Stoneskin Totem -->
+  <Binding name="CLICK ForeverTotemsKey2:LeftButton" category="ADDONS"/>  <!-- Earthbind Totem -->
+  <Binding name="CLICK ForeverTotemsKey3:LeftButton" category="ADDONS"/>  <!-- Stoneclaw Totem -->
+  <Binding name="CLICK ForeverTotemsKey4:LeftButton" category="ADDONS"/>  <!-- Strength of Earth Totem -->
+  <Binding name="CLICK ForeverTotemsKey5:LeftButton" category="ADDONS"/>  <!-- Tremor Totem -->
+  <Binding name="CLICK ForeverTotemsKey6:LeftButton" category="ADDONS"/>  <!-- Searing Totem -->
+  <Binding name="CLICK ForeverTotemsKey7:LeftButton" category="ADDONS"/>  <!-- Frost Resistance Totem -->
+  <Binding name="CLICK ForeverTotemsKey8:LeftButton" category="ADDONS"/>  <!-- Magma Totem -->
+  <Binding name="CLICK ForeverTotemsKey9:LeftButton" category="ADDONS"/>  <!-- Flametongue Totem -->
+  <Binding name="CLICK ForeverTotemsKey10:LeftButton" category="ADDONS"/>  <!-- Healing Stream Totem -->
+  <Binding name="CLICK ForeverTotemsKey11:LeftButton" category="ADDONS"/>  <!-- Poison Cleansing Totem -->
+  <Binding name="CLICK ForeverTotemsKey12:LeftButton" category="ADDONS"/>  <!-- Mana Spring Totem -->
+  <Binding name="CLICK ForeverTotemsKey13:LeftButton" category="ADDONS"/>  <!-- Fire Resistance Totem -->
+  <Binding name="CLICK ForeverTotemsKey14:LeftButton" category="ADDONS"/>  <!-- Disease Cleansing Totem -->
+  <Binding name="CLICK ForeverTotemsKey15:LeftButton" category="ADDONS"/>  <!-- Mana Tide Totem -->
+  <Binding name="CLICK ForeverTotemsKey16:LeftButton" category="ADDONS"/>  <!-- Grounding Totem -->
+  <Binding name="CLICK ForeverTotemsKey17:LeftButton" category="ADDONS"/>  <!-- Nature Resistance Totem -->
+  <Binding name="CLICK ForeverTotemsKey18:LeftButton" category="ADDONS"/>  <!-- Windfury Totem -->
+  <Binding name="CLICK ForeverTotemsKey19:LeftButton" category="ADDONS"/>  <!-- Sentry Totem -->
+  <Binding name="CLICK ForeverTotemsKey20:LeftButton" category="ADDONS"/>  <!-- Windwall Totem -->
+  <Binding name="CLICK ForeverTotemsKey21:LeftButton" category="ADDONS"/>  <!-- Grace of Air Totem -->
+</Bindings>

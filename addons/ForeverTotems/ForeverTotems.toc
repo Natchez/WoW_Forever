@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Forever Totems
+## Notes: Shaman totem bar: a quick-cast set, every totem you know, timers and a hotkey for each totem. Three layouts: bar, ring and totem pole. /ftotem
+## Author: You
+## Version: 0.1.0
+## SavedVariables: ForeverTotemsDB
+
+Data.lua
+Core.lua
+Keys.lua
+Layouts.lua
+Options.lua

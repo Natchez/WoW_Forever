@@ -135,6 +135,7 @@ function FPO:DB()
   db.prices = db.prices or {}
   db.chars = db.chars or {}
   db.boxes = db.boxes or {}
+  db.lockOk = db.lockOk or {}   -- itemID -> lowest Lockpicking a pick worked at
   return db
 end
 
@@ -711,9 +712,27 @@ function FPO:ScanBoxes()
 end
 
 -- Can you pick this box? (Unknown skill on either side: assume yes.)
+-- The skill a box really needs. Forever lets you pick some boxes below what
+-- the tooltip says (a Sturdy Junkbox lists 175 and picks at 171), so a pick
+-- that worked lowers it for next time.
+function FPO:PickNeed(e)
+  local ok = FPO:DB().lockOk[e.item]
+  if ok and ok < (e.skill or 0) then return ok end
+  return e.skill or 0
+end
+
 function FPO:CanPick(e, skill)
   if skill == nil then skill = FPO:Char().lockSkill end
-  return not skill or (e.skill or 0) <= skill
+  return not skill or FPO:PickNeed(e) <= skill
+end
+
+-- A pick was cast (the button saw the click): remember the skill it worked at
+function FPO:PickWorked(item)
+  local skill = FPO:Char().lockSkill
+  if not item or not skill then return end
+  local db = FPO:DB()
+  local listed = (FPO.byBox[item] and FPO.byBox[item].skill) or (type(db.boxes[item]) == "number" and db.boxes[item]) or 0
+  if skill < listed and skill < (db.lockOk[item] or math.huge) then db.lockOk[item] = skill end
 end
 
 -- What the lockpicking button's left-click does next:
@@ -756,8 +775,25 @@ function FPO:LockTarget(boxes, skill)
       end
     end
   end
+  -- Nothing the numbers say you can pick: try the easiest locked box anyway,
+  -- since Forever's real requirement is often lower. The game says no if not.
+  local best
+  for _, e in ipairs(boxes) do
+    if e.locked > 0 and (not best or (e == chosen and FPO:PickNeed(e) <= FPO:PickNeed(best))
+        or FPO:PickNeed(e) < FPO:PickNeed(best)) then best = e end
+  end
+  if best then
+    local t = pick(best) or nil
+    if not t then
+      for _, sl in ipairs(best.slots) do
+        if sl.locked then t = { box = best, action = "pick", bag = sl.bag, slot = sl.slot }; break end
+      end
+    end
+    t.try = FPO:PickNeed(best)
+    return t
+  end
   local e = chosen or boxes[1]
-  return { box = e, blocked = e.skill or 0 }
+  return { box = e, blocked = FPO:PickNeed(e) }
 end
 
 -- Secure macro text for a LockTarget: Pick Lock and then the box's bag slot
@@ -1220,6 +1256,9 @@ end
 function H.LOOT_CLOSED() FPO:Changed() end
 function H.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
   if safe(unit) ~= "player" or safe(spellID) ~= FPO.PICK_LOCK then return end
+  local p = FPO.lastPick
+  if p and GetTime() - p.t < 15 then FPO:PickWorked(p.item) end
+  FPO.lastPick = nil
   -- The box's tooltip drops "Locked" a moment after the cast
   C_Timer.After(0.3, function() FPO:Changed() end)
   C_Timer.After(1, function() FPO:Changed() end)

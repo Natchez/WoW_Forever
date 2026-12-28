@@ -129,6 +129,9 @@ local function lockTooltip(b)
     GameTooltip:AddLine(" ")
     if InCombatLockdown() then
       GameTooltip:AddLine("Left-click works again after the fight", 1, 0.42, 0.42)
+    elseif t.action == "pick" and t.try then
+      GameTooltip:AddLine(("Left-click: try %s (%d locked)"):format(FPO.PickLockName(), t.box.locked), 1, 0.82, 0)
+      GameTooltip:AddLine(("Listed at %d, you have %s. Forever often allows less."):format(t.try, tostring(FPO:Char().lockSkill or "?")), 0.66, 0.6, 0.48)
     elseif t.action == "pick" then
       GameTooltip:AddLine(("Left-click: %s (%d locked)"):format(FPO.PickLockName(), t.box.locked), 0.5, 0.83, 0.42)
       if FPO:BagCount(FPO.THIEVES_TOOLS) == 0 then
@@ -140,7 +143,7 @@ local function lockTooltip(b)
       GameTooltip:AddLine(("Needs Lockpicking %d (you have %s)"):format(t.blocked or 0, tostring(FPO:Char().lockSkill or "?")), 1, 0.42, 0.42)
     end
     if t.skipped then
-      GameTooltip:AddLine(("%s needs Lockpicking %d"):format(t.skipped.name or "?", t.skipped.skill or 0), 1, 0.42, 0.42)
+      GameTooltip:AddLine(("%s needs Lockpicking %d"):format(t.skipped.name or "?", FPO:PickNeed(t.skipped)), 1, 0.42, 0.42)
     end
   else
     GameTooltip:SetText("Lockpicking", 1, 1, 1)
@@ -261,7 +264,7 @@ local function openLockMenu(b)
       e.icon:SetTexture(r.icon or FPO:ItemIcon(r.item))
       local name = r.name or FPO:ItemName(r.item)
       if not FPO:CanPick(r) and r.open == 0 then
-        name = name .. (" |cffff5555needs %d|r"):format(r.skill or 0)
+        name = name .. (" |cffffd100try at %d|r"):format(FPO:PickNeed(r))
       end
       e.name:SetText(name)
       e.count:SetText(r.count)
@@ -362,7 +365,11 @@ local function makeButton(slot)
       if down or editing then return end
       if button == "RightButton" then openLockMenu(self); return end
       -- Left-click with no macro: say why, once per box
-      if self.macroFor then return end
+      if self.macroFor then
+        local t = lock.target
+        if t and t.action == "pick" then FPO.lastPick = { item = t.box.item, t = GetTime() } end
+        return
+      end
       local t = lock.target
       if InCombatLockdown() then
         if not warned.combat then warned.combat = true; FPO:Print("lockpicking from the button waits until the fight is over.") end
@@ -436,7 +443,8 @@ local function paintLock(b)
   b.count:SetText(t.box.count > 1 and t.box.count or "")
   if t.action == "pick" then
     b.icon:SetDesaturated(false)
-    b.time:SetText("locked"); b.time:SetTextColor(1, 0.82, 0)
+    if t.try then b.time:SetText("try"); b.time:SetTextColor(1, 0.6, 0.2)
+    else b.time:SetText("locked"); b.time:SetTextColor(1, 0.82, 0) end
   elseif t.action == "open" then
     b.icon:SetDesaturated(false)
     b.time:SetText("open"); b.time:SetTextColor(0.5, 0.83, 0.42)

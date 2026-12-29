@@ -4312,6 +4312,7 @@ ForeverProfessions_Items = {
   [252436] = "Mystic Medium Armor Kit",
   [252452] = "Mystic Heavy Armor Kit",
   [252453] = "Forceful Heavy Armor Kit",
+  [253664] = "Linen Reagent Bag",
   [253667] = "Woolen Reagent Bag",
   [263512] = "Pincer Bites",
   [279950] = "Reagent Bot",

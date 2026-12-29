@@ -345,13 +345,25 @@ local function totemsChanged()
   if FTO.Layouts then FTO.Layouts:Tick() end
 end
 
+-- Each step on its own, so one failing still leaves /ftotem able to say why
 function H.PLAYER_LOGIN()
   local _, class = UnitClass("player")
   if safe(class) ~= "SHAMAN" then FTO.off = true; return end
   FTO:DB(); FTO:Char()
-  FTO.Keys:Build()
-  FTO.Layouts:Build()
-  FTO:RegisterSlash()
+  local steps = {
+    { "keys", function() FTO.Keys:Build() end },
+    { "layouts", function() FTO.Layouts:Build() end },
+  }
+  for _, s in ipairs(steps) do
+    local ok, err = pcall(s[2])
+    if not ok then
+      FTO.startError = s[1] .. ": " .. tostring(err)
+      FTO:Err("start " .. s[1], err)
+      print(FTO.PREFIX, "|cffff5555couldn't start|r (" .. FTO.startError .. "). Please send this line.")
+      return
+    end
+  end
+  FTO.ready = true
   FTO:Changed()
 end
 function H.PLAYER_TOTEM_UPDATE() totemsChanged() end
@@ -404,6 +416,11 @@ function FTO:RegisterSlash()
   SLASH_FOREVERTOTEMS2 = "/ftotems"
   SlashCmdList.FOREVERTOTEMS = function(arg)
     arg = (arg or ""):lower()
+    if FTO.off then FTO:Print("only works on shamans. Log in on a shaman (Ollie) to see the totems."); return end
+    if not FTO.ready then
+      FTO:Print(FTO.startError and ("couldn't start: " .. FTO.startError) or "still starting up. Try again in a moment.")
+      return
+    end
     local cmd, val = arg:match("^(%S*)%s*(.-)$")
     if cmd == "" or cmd == "options" then
       if FTO.Options then FTO.Options:Toggle() end
@@ -431,3 +448,6 @@ function FTO:RegisterSlash()
     end
   end
 end
+
+-- Registered as the files load (not at login), so /ftotem always answers
+FTO:RegisterSlash()

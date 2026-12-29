@@ -230,7 +230,7 @@ end
 
 -- A frame that secure handlers may show and hide in combat
 local function popFrame(name, parent)
-  local f = CreateFrame("Frame", name, parent, "SecureFrameTemplate")
+  local f = CreateFrame("Frame", name, parent, "SecureHandlerBaseTemplate")
   f:SetSize(1, 1)
   f:Hide()
   return f

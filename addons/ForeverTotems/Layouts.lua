@@ -36,7 +36,25 @@ local THEME = {
   wood   = { 0.36, 0.23, 0.13 },
   woodHi = { 0.52, 0.34, 0.19 },
 }
-local SLOT, SMALL, GAP, PAD = 36, 30, 4, 6
+local SLOT, SMALL, GAP, PAD = 36, 30, 5, 7
+local EDGE = "Interface\\Tooltips\\UI-Tooltip-Border" -- rounded corners
+local INSET = 3 -- icon inset inside the rounded edge
+local COLBASE = PAD + GAP + 4 -- first totem in a bar column, above the bar panel
+
+-- A rounded frame (backdrop) that answers SetColorTexture / SetVertexColor
+-- like the flat textures it replaced
+local function rounded(parent, edgeSize, bg)
+  local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = bg and "Interface\\Buttons\\WHITE8x8" or nil, edgeFile = EDGE, edgeSize = edgeSize,
+                    insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+  end
+  function f:SetColorTexture(r, g, b, a) if self.SetBackdropBorderColor then self:SetBackdropBorderColor(r, g, b, a or 1) end end
+  f.SetVertexColor = f.SetColorTexture
+  function f:SetFill(r, g, b, a) if self.SetBackdropColor then self:SetBackdropColor(r, g, b, a or 1) end end
+  return f
+end
+Layouts.Rounded = rounded
 
 local holder, overlay
 local views = {}      -- bar, ring, pole: { frame, Layout(), toggler, size() }
@@ -71,32 +89,42 @@ local function newButton(name, parent, size, secure)
   local b = CreateFrame("Button", name, parent, secure ~= false and "SecureActionButtonTemplate" or nil)
   b:SetSize(size, size)
   b:RegisterForClicks("AnyUp", "AnyDown")
-  b.edge = b:CreateTexture(nil, "BACKGROUND")
-  b.edge:SetPoint("TOPLEFT", -2, 2); b.edge:SetPoint("BOTTOMRIGHT", 2, -2)
-  b.edge:SetColorTexture(THEME.border[1], THEME.border[2], THEME.border[3], 1)
+  b.back = b:CreateTexture(nil, "BACKGROUND")
+  b.back:SetPoint("TOPLEFT", 2, -2); b.back:SetPoint("BOTTOMRIGHT", -2, 2)
+  b.back:SetColorTexture(0.05, 0.06, 0.08, 0.9)
   b.icon = b:CreateTexture(nil, "ARTWORK")
-  b.icon:SetAllPoints()
-  b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  b.icon:SetPoint("TOPLEFT", INSET, -INSET); b.icon:SetPoint("BOTTOMRIGHT", -INSET, INSET)
+  b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  local hl = b:GetHighlightTexture()
+  if hl then hl:ClearAllPoints(); hl:SetPoint("TOPLEFT", INSET, -INSET); hl:SetPoint("BOTTOMRIGHT", -INSET, INSET) end
   b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
-  b.cd:SetAllPoints()
+  b.cd:SetPoint("TOPLEFT", INSET, -INSET); b.cd:SetPoint("BOTTOMRIGHT", -INSET, INSET)
+  b.edge = rounded(b, size >= SLOT and 12 or 10)
+  b.edge:SetAllPoints()
+  b.edge:SetFrameLevel(b.cd:GetFrameLevel() + 1)
+  b.edge:SetColorTexture(THEME.border[1], THEME.border[2], THEME.border[3], 1)
+  -- text sits above the edge
+  b.text = CreateFrame("Frame", nil, b)
+  b.text:SetAllPoints()
+  b.text:SetFrameLevel(b.edge:GetFrameLevel() + 1)
   if b.cd.SetHideCountdownNumbers then b.cd:SetHideCountdownNumbers(true) end
-  b.key = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
-  b.key:SetPoint("TOPRIGHT", -1, -2)
-  b.time = b:CreateFontString(nil, "OVERLAY", size >= SLOT and "NumberFontNormal" or "NumberFontNormalSmall")
-  b.time:SetPoint("BOTTOM", 0, 2)
+  b.key = b.text:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
+  b.key:SetPoint("TOPRIGHT", -4, -4)
+  b.time = b.text:CreateFontString(nil, "OVERLAY", size >= SLOT and "NumberFontNormal" or "NumberFontNormalSmall")
+  b.time:SetPoint("BOTTOM", 0, 4)
   -- time-left bar along the bottom edge
   b.bar = b:CreateTexture(nil, "OVERLAY")
-  b.bar:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, -4)
+  b.bar:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", INSET, -3)
   b.bar:SetHeight(2)
   b.bar:Hide()
   -- glow while its totem is down; red flash when one dies in combat
-  b.glow = b:CreateTexture(nil, "BACKGROUND", nil, -1)
-  b.glow:SetPoint("TOPLEFT", -6, 6); b.glow:SetPoint("BOTTOMRIGHT", 6, -6)
-  b.glow:SetTexture("Interface\\Buttons\\WHITE8x8")
+  b.glow = rounded(b, 14)
+  b.glow:SetPoint("TOPLEFT", -4, 4); b.glow:SetPoint("BOTTOMRIGHT", 4, -4)
+  b.glow:SetFrameLevel(math.max(0, b:GetFrameLevel() - 1))
   b.glow:SetAlpha(0)
   b.flash = b:CreateTexture(nil, "OVERLAY", nil, 2)
-  b.flash:SetAllPoints()
+  b.flash:SetPoint("TOPLEFT", INSET, -INSET); b.flash:SetPoint("BOTTOMRIGHT", -INSET, INSET)
   b.flash:SetColorTexture(1, 0.2, 0.15, 0.6)
   b.flash:SetAlpha(0)
   local ag = b.flash:CreateAnimationGroup()
@@ -206,24 +234,42 @@ end
 local function dropButton(name, parent, size)
   local b = newButton(name, parent, size)
   b:SetAttribute("type1", "macro")
-  b.icon:SetColorTexture(0.12, 0.13, 0.18, 1)
-  b.grad = b:CreateTexture(nil, "ARTWORK", nil, 1)
-  b.grad:SetAllPoints()
-  b.grad:SetTexture("Interface\\Buttons\\WHITE8x8")
-  if b.grad.SetGradient and CreateColor then
-    pcall(b.grad.SetGradient, b.grad, "HORIZONTAL", CreateColor(0.79, 0.58, 0.29, 0.9), CreateColor(0.29, 0.66, 0.93, 0.9))
-  else
-    b.grad:SetVertexColor(0.6, 0.5, 0.4, 0.9)
+  b.icon:SetColorTexture(0.07, 0.08, 0.11, 1)
+  b.minis = {}
+  for i = 1, #FTO.ELEMENTS do
+    local m = b:CreateTexture(nil, "ARTWORK", nil, 1)
+    m:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+    b.minis[i] = m
   end
-  b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  b.label:SetPoint("CENTER", 0, 1)
-  b.label:SetText("SET")
-  b.label:SetTextColor(0.05, 0.05, 0.08)
   b.edge:SetColorTexture(THEME.gold[1], THEME.gold[2], THEME.gold[3], 1)
   b.bindCmd, b.bindLabel = Keys.DROP, "Drop set"
   b.tip = { "Drop set", "Click once per totem: Earth, Fire, Water, Air.", "Starts over after 10 seconds." }
   b:SetScript("OnEnter", tooltip)
   return b
+end
+
+-- Fill the Drop set button with your set's icons: 2x2 on a square button,
+-- a row of four on a wide one. Elements you don't have show their colour.
+local function updateDrop(b)
+  local w, h = b:GetWidth(), b:GetHeight()
+  local inner = INSET + 1
+  local cols = (w >= h * 2) and 4 or 2
+  local rows = math.ceil(#FTO.ELEMENTS / cols)
+  local cw = (w - inner * 2 - (cols - 1)) / cols
+  local ch = (h - inner * 2 - (rows - 1)) / rows
+  for i, e in ipairs(FTO.ELEMENTS) do
+    local m = b.minis[i]
+    local c, r = (i - 1) % cols, math.floor((i - 1) / cols)
+    m:ClearAllPoints()
+    m:SetPoint("TOPLEFT", b, "TOPLEFT", inner + c * (cw + 1), -inner - r * (ch + 1))
+    m:SetSize(cw, ch)
+    local t = FTO:SetTotem(e.key)
+    if t then
+      m:SetTexture(FTO:SpellIcon(t)); m:SetVertexColor(1, 1, 1); m:SetAlpha(1)
+    else
+      m:SetColorTexture(e.color[1], e.color[2], e.color[3], 0.25)
+    end
+  end
 end
 
 local function toolButton(name, parent, size, tool, cmd)
@@ -321,15 +367,28 @@ local function buildBar()
   end
   v.drop = dropButton("ForeverTotemsBarDrop", f, SLOT)
   v.drop:SetPoint("BOTTOMLEFT", v.slots[4], "BOTTOMRIGHT", GAP * 2, 0)
-  v.recall = toolButton("ForeverTotemsBarRecall", f, SMALL, FTO.RECALL, Keys.RECALL)
+  v.recall = toolButton("ForeverTotemsBarRecall", f, SLOT, FTO.RECALL, Keys.RECALL)
   v.recall:SetPoint("BOTTOMLEFT", v.drop, "BOTTOMRIGHT", GAP, 0)
   v.cols = popFrame("ForeverTotemsBarColumns", f)
-  v.cols:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, PAD + SLOT + GAP + 2)
+  v.cols:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, PAD + SLOT)
   v.get, v.list = pool("ForeverTotemsBarList", v.cols, SMALL)
+  v.colBg = {}
+  for i = 1, #FTO.ELEMENTS do
+    local p = rounded(v.cols, 10, true)
+    p:SetFill(THEME.bg[1], THEME.bg[2], THEME.bg[3], THEME.bg[4])
+    p:SetColorTexture(THEME.border[1], THEME.border[2], THEME.border[3], 0.9)
+    p:SetFrameLevel(math.max(0, v.cols:GetFrameLevel() - 1))
+    p:Hide()
+    v.colBg[i] = p
+  end
   v.toggle = toggler("ForeverTotemsBarToggle", f, { v.cols })
   -- the visible arrow clicks the toggler
   v.arrow = newButton("ForeverTotemsBarArrow", f, 18)
-  v.arrow:SetSize(16, SLOT)
+  v.arrow:SetSize(18, SLOT)
+  v.arrow.icon:ClearAllPoints(); v.arrow.icon:SetPoint("CENTER"); v.arrow.icon:SetSize(14, 14)
+  v.divider = f:CreateTexture(nil, "ARTWORK")
+  v.divider:SetSize(1, SLOT - 8)
+  v.divider:SetColorTexture(THEME.border[1], THEME.border[2], THEME.border[3], 0.8)
   v.arrow:SetAttribute("type1", "click")
   v.arrow:SetAttribute("clickbutton1", v.toggle)
   v.arrow.icon:SetTexture("Interface\\Buttons\\Arrow-Up-Up")
@@ -351,32 +410,48 @@ local function buildBar()
         slot:Show()
         local list = picks(e.key, unl)
         tallest = math.max(tallest, #list)
+        local p = v.colBg[i]
+        p:ClearAllPoints()
+        p:SetPoint("BOTTOMLEFT", v.cols, "BOTTOMLEFT", PAD + col * (SLOT + GAP) + (SLOT - SMALL) / 2 - 4, COLBASE - 4)
+        p:SetSize(SMALL + 8, #list * (SMALL + GAP) - GAP + 8)
+        p:SetShown(#list > 0)
         for r, x in ipairs(list) do
           n = n + 1
           local b = v.get(n)
           assign(b, x.t, { pick = true })
           b:ClearAllPoints()
-          b:SetPoint("BOTTOMLEFT", v.cols, "BOTTOMLEFT", PAD + col * (SLOT + GAP) + (SLOT - SMALL) / 2, (r - 1) * (SMALL + GAP))
+          b:SetPoint("BOTTOMLEFT", v.cols, "BOTTOMLEFT", PAD + col * (SLOT + GAP) + (SLOT - SMALL) / 2, COLBASE + (r - 1) * (SMALL + GAP))
           b:Show()
         end
         col, last = col + 1, slot
       else
         slot:Hide()
+        v.colBg[i]:Hide()
       end
     end
     hideRest(v.list, n + 1)
     v.drop:ClearAllPoints()
-    v.drop:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", PAD + col * (SLOT + GAP) + GAP, PAD)
-    local x = PAD + col * (SLOT + GAP) + GAP + SLOT
+    -- divider between your totems and the tools
+    local x = PAD + col * (SLOT + GAP) + GAP
+    v.divider:ClearAllPoints()
+    v.divider:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", x - GAP - 1, PAD + 4)
+    v.divider:SetShown(col > 0)
+    v.drop:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", x, PAD)
+    x = x + SLOT
     local hasRecall = updateTool(v.recall)
     v.recall:SetShown(hasRecall and true or false)
-    if hasRecall then x = x + GAP + SMALL end
+    if hasRecall then
+      v.recall:ClearAllPoints()
+      v.recall:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", x + GAP, PAD)
+      x = x + GAP + SLOT
+    end
     local open = FTO:GetSetting("barOpen")
     v.arrow:ClearAllPoints()
     v.arrow:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", x + GAP, PAD)
     v.arrow:SetShown(not open)
-    if not open then x = x + GAP + 16 end
+    if not open then x = x + GAP + 18 end
     v.drop:SetAttribute("macrotext1", FTO:DropMacro())
+    updateDrop(v.drop)
     if open then v.cols:Show() end
     v.width = x + PAD
     v.height = PAD * 2 + SLOT
@@ -587,6 +662,7 @@ local function buildPole()
     local r2 = updateTool(v.call) and true or false
     v.recall:SetShown(r1); v.call:SetShown(r2)
     v.drop:SetAttribute("macrotext1", FTO:DropMacro())
+    updateDrop(v.drop)
     v.height = PAD * 2 + 26 + row * (SEG + GAP + 4) + ((r1 or r2) and 32 or 6)
   end
   function v.Size() return SEG + 28, v.height or 220 end
@@ -671,12 +747,12 @@ function Layouts:Tick()
       if mine and mine.left and timers then
         b.time:SetText(FTO.Clock(mine.left))
         local frac = (mine.duration and mine.duration > 0) and math.max(0, math.min(1, mine.left / mine.duration)) or 0
-        b.bar:SetWidth(math.max(1, b:GetWidth() * frac))
+        b.bar:SetWidth(math.max(1, (b:GetWidth() - INSET * 2) * frac))
         b.bar:Show()
       else
         b.time:SetText(""); b.bar:Hide()
       end
-      b.glow:SetAlpha(mine and 0.35 or 0)
+      b.glow:SetAlpha(mine and 0.9 or 0)
       local s, d = FTO:Cooldown(b.totem)
       if d and d > 1.6 then b.cd:SetCooldown(s, d) else b.cd:Clear() end
     end
@@ -874,10 +950,12 @@ function Layouts:Build()
   views.pole = buildPole()
   FTO:Try("picker", buildPicker)
   -- plain panel behind the bar only (the ring and pole draw their own)
-  local bg = views.bar.frame:CreateTexture(nil, "BACKGROUND", nil, -3)
+  local bg = rounded(views.bar.frame, 12, true)
   bg:SetPoint("BOTTOMLEFT"); bg:SetPoint("BOTTOMRIGHT")
   bg:SetHeight(PAD * 2 + SLOT)
-  bg:SetColorTexture(THEME.bg[1], THEME.bg[2], THEME.bg[3], THEME.bg[4])
+  bg:SetFrameLevel(math.max(0, views.bar.frame:GetFrameLevel() - 1))
+  bg:SetFill(THEME.bg[1], THEME.bg[2], THEME.bg[3], THEME.bg[4])
+  bg:SetColorTexture(THEME.border[1], THEME.border[2], THEME.border[3], 0.9)
 
   overlay = CreateFrame("Frame", nil, holder, "BackdropTemplate")
   overlay:SetPoint("TOPLEFT", -3, 3); overlay:SetPoint("BOTTOMRIGHT", 3, -3)

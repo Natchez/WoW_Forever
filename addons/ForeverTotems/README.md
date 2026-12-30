@@ -1,8 +1,11 @@
-# Forever Totems (v0.1.6)
+# Forever Totems (v0.1.7)
 
 A totem bar for shamans: your four quick-cast totems, every totem you know one click away, time left on the totems that are down, and a hotkey for any totem. Three layouts to try: a bar, a ring and a totem pole. Type `/ftotem` in game.
 
 Shamans only. On other classes it loads and does nothing.
+
+## What changed in 0.1.7
+- Bar: less space between the bar and the open columns.
 
 ## What changed in 0.1.6
 - New look: rounded edges on every button, on the bar and behind each open column, and the same spacing everywhere. Totemic Recall is full size on the bar, with a thin divider before the tools.

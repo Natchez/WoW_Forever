@@ -39,7 +39,7 @@ local THEME = {
 local SLOT, SMALL, GAP, PAD = 36, 30, 5, 7
 local EDGE = "Interface\\Tooltips\\UI-Tooltip-Border" -- rounded corners
 local INSET = 3 -- icon inset inside the rounded edge
-local COLBASE = PAD + GAP + 4 -- first totem in a bar column, above the bar panel
+local COLBASE = PAD + 5 -- first totem in a bar column: its panel sits 1px above the bar
 
 -- A rounded frame (backdrop) that answers SetColorTexture / SetVertexColor
 -- like the flat textures it replaced

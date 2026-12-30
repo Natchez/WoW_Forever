@@ -4309,6 +4309,7 @@ ForeverProfessions_Items = {
   [250498] = "Veteran's Chain Helm",
   [250530] = "Protector's Silvered Chain Helm",
   [250933] = "Lesser Spellblasting Potion",
+  [250940] = "Frenzy Potion",
   [252436] = "Mystic Medium Armor Kit",
   [252452] = "Mystic Heavy Armor Kit",
   [252453] = "Forceful Heavy Armor Kit",

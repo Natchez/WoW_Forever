@@ -1,8 +1,15 @@
-# Forever Totems (v0.1.2)
+# Forever Totems (v0.1.3)
 
 A totem bar for shamans: your four quick-cast totems, every totem you know one click away, time left on the totems that are down, and a hotkey for any totem. Three layouts to try: a bar, a ring and a totem pole. Type `/ftotem` in game.
 
 Shamans only. On other classes it loads and does nothing.
+
+## What changed in 0.1.3
+- An element you don't have a totem for yet (Air before level 30) no longer leaves an empty slot, in all three layouts.
+- Open lists leave out the totem that's already your set totem, so they only show the other choices.
+- Ring: cleaner look (the square tiles and the fuzzy middle are gone), more room between totems in the outer ring, and Totemic Recall and Call of the Elements sit above the middle.
+- Closing the options window locks the totems if you'd pressed Move.
+- Totem pole: lights up when every element you have is down (not only all four).
 
 ## What changed in 0.1.2
 - Fixed: the totems didn't start ("Layouts.lua:89: attempt to call a nil value"). A glow animation used a function name WoW doesn't have.

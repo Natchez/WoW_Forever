@@ -10,7 +10,8 @@
 --               Earth, Totemic Recall at the roots. Each totem's spirit bar
 --               drains as it runs out. Mouse wheel on a totem swaps it for
 --               the next one of its element; right-click opens them all in a
---               row. When all four are down the pole lights up.
+--               row. When every element you have is down the pole
+--               lights up.
 --
 -- Everywhere: click a totem to cast it, Shift-click a totem in a list to
 -- make it that element's set totem. Totems that are down show their time
@@ -45,6 +46,22 @@ local editing, binding, pending = false, false, false
 ---------------------------------------------------------------------------
 -- Buttons
 ---------------------------------------------------------------------------
+
+-- An element shows only once you know one of its totems (or with "show
+-- totems you haven't learned" on)
+local function shown(el)
+  return FTO:SetTotem(el) ~= nil or FTO:GetSetting("unlearned")
+end
+
+-- The totems to pick from for an element: every one but your set totem,
+-- which already sits on the slot
+local function picks(el, unl)
+  local set, out = FTO:SetTotem(el), {}
+  for _, x in ipairs(FTO:Totems(el, unl)) do
+    if x.t ~= set then out[#out + 1] = x end
+  end
+  return out
+end
 
 local function elColor(el)
   local e = FTO.byElement[el]
@@ -318,21 +335,33 @@ local function buildBar()
   function v.Layout()
     local unl = FTO:GetSetting("unlearned")
     local n, tallest = 0, 0
+    local col, last = 0, nil
     for i, e in ipairs(FTO.ELEMENTS) do
-      assign(v.slots[i], FTO:SetTotem(e.key), { set = true, el = e.key })
-      local list = FTO:Totems(e.key, unl)
-      tallest = math.max(tallest, #list)
-      for r, x in ipairs(list) do
-        n = n + 1
-        local b = v.get(n)
-        assign(b, x.t, { pick = true })
-        b:ClearAllPoints()
-        b:SetPoint("BOTTOMLEFT", v.cols, "BOTTOMLEFT", PAD + (i - 1) * (SLOT + GAP) + (SLOT - SMALL) / 2, (r - 1) * (SMALL + GAP))
-        b:Show()
+      local slot = v.slots[i]
+      if shown(e.key) then
+        assign(slot, FTO:SetTotem(e.key), { set = true, el = e.key })
+        slot:ClearAllPoints()
+        slot:SetPoint("BOTTOMLEFT", PAD + col * (SLOT + GAP), PAD)
+        slot:Show()
+        local list = picks(e.key, unl)
+        tallest = math.max(tallest, #list)
+        for r, x in ipairs(list) do
+          n = n + 1
+          local b = v.get(n)
+          assign(b, x.t, { pick = true })
+          b:ClearAllPoints()
+          b:SetPoint("BOTTOMLEFT", v.cols, "BOTTOMLEFT", PAD + col * (SLOT + GAP) + (SLOT - SMALL) / 2, (r - 1) * (SMALL + GAP))
+          b:Show()
+        end
+        col, last = col + 1, slot
+      else
+        slot:Hide()
       end
     end
     hideRest(v.list, n + 1)
-    local x = PAD + 4 * (SLOT + GAP) + GAP + SLOT
+    v.drop:ClearAllPoints()
+    v.drop:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", PAD + col * (SLOT + GAP) + GAP, PAD)
+    local x = PAD + col * (SLOT + GAP) + GAP + SLOT
     local hasRecall = updateTool(v.recall)
     v.recall:SetShown(hasRecall and true or false)
     if hasRecall then x = x + GAP + SMALL end
@@ -358,7 +387,8 @@ end
 -- Ring
 ---------------------------------------------------------------------------
 
-local R1, R2, RINNER, ROUTER, RCENTER = 50, 96, 32, 26, 38
+local R1, R2, RINNER, ROUTER, RCENTER = 52, 104, 32, 26, 40
+local RSTEP, RSPAN = 19, 110 -- degrees between outer totems, widest fan
 
 local function buildRing()
   local v = { name = "ring" }
@@ -368,21 +398,6 @@ local function buildRing()
   v.frame = f
   v.ring = popFrame("ForeverTotemsRingPop", f)
   v.ring:SetAllPoints(f)
-  -- faint element quarters behind the ring
-  v.quarters = {}
-  for i, e in ipairs(FTO.ELEMENTS) do
-    local q = v.ring:CreateTexture(nil, "BACKGROUND")
-    q:SetSize(R2 + ROUTER, R2 + ROUTER)
-    q:SetTexture("Interface\\Buttons\\WHITE8x8")
-    q:SetVertexColor(e.color[1], e.color[2], e.color[3], 0.08)
-    v.quarters[i] = q
-  end
-  v.disc = v.ring:CreateTexture(nil, "BACKGROUND", nil, 1)
-  v.disc:SetPoint("CENTER")
-  v.disc:SetSize(R1 * 2 + RINNER + 8, R1 * 2 + RINNER + 8)
-  v.disc:SetTexture("Interface\\Buttons\\WHITE8x8")
-  if v.disc.SetMask then pcall(v.disc.SetMask, v.disc, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
-  v.disc:SetVertexColor(0.05, 0.06, 0.09, 0.85)
   v.inner = {}
   for i, e in ipairs(FTO.ELEMENTS) do
     local b = totemButton("ForeverTotemsRingSet" .. i, v.ring, RINNER)
@@ -391,9 +406,9 @@ local function buildRing()
     v.inner[i] = b
   end
   v.recall = toolButton("ForeverTotemsRingRecall", v.ring, 22, FTO.RECALL, Keys.RECALL)
-  v.recall:SetPoint("CENTER", f, "CENTER", R1 * 0.75, -R1 * 0.75)
+  v.recall:SetPoint("CENTER", f, "CENTER", R1 * 0.72, R1 * 0.72)
   v.call = toolButton("ForeverTotemsRingCall", v.ring, 22, FTO.CALL, Keys.CALL)
-  v.call:SetPoint("CENTER", f, "CENTER", -R1 * 0.75, -R1 * 0.75)
+  v.call:SetPoint("CENTER", f, "CENTER", -R1 * 0.72, R1 * 0.72)
   v.get, v.list = pool("ForeverTotemsRingList", v.ring, ROUTER)
   v.toggle = toggler("ForeverTotemsRingToggle", f, { v.ring })
   v.center = newButton("ForeverTotemsRingCenter", f, RCENTER)
@@ -401,8 +416,10 @@ local function buildRing()
   v.center:SetAttribute("type1", "click")
   v.center:SetAttribute("clickbutton1", v.toggle)
   v.center:SetAttribute("type2", "macro")
-  v.center.icon:SetTexture(136232)
-  if v.center.icon.SetMask then pcall(v.center.icon.SetMask, v.center.icon, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+  v.center.icon:SetTexture(FTO:SpellIcon(FTO.RECALL))
+  v.center.label = v.center:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  v.center.label:SetPoint("BOTTOM", v.center, "BOTTOM", 0, 2)
+  v.center.label:SetText("totems")
   v.center.edge:SetColorTexture(THEME.gold[1], THEME.gold[2], THEME.gold[3], 1)
   v.center.bindCmd, v.center.bindLabel = Keys.OPEN, "the totem ring"
   v.center.tip = { "Totem ring", "Click: open or close the ring.", "Right-click: drop your set (once per totem)." }
@@ -412,10 +429,13 @@ local function buildRing()
     local unl = FTO:GetSetting("unlearned")
     local n = 0
     for i, e in ipairs(FTO.ELEMENTS) do
-      assign(v.inner[i], FTO:SetTotem(e.key), { set = true, el = e.key })
-      local list = FTO:Totems(e.key, unl)
+      local on = shown(e.key)
+      local set = FTO:SetTotem(e.key)
+      assign(v.inner[i], set, { set = true, el = e.key })
+      v.inner[i]:SetShown(set ~= nil)
+      local list = on and picks(e.key, unl) or {}
       local k = #list
-      local span = math.min(80, 16 * math.max(k - 1, 0))
+      local span = math.min(RSPAN, RSTEP * math.max(k - 1, 0))
       for j, x in ipairs(list) do
         n = n + 1
         local b = v.get(n)
@@ -426,11 +446,6 @@ local function buildRing()
         b:SetPoint("CENTER", f, "CENTER", R2 * math.cos(a), R2 * math.sin(a))
         b:Show()
       end
-      -- quarter tile behind the element
-      local q = v.quarters[i]
-      q:ClearAllPoints()
-      local a = math.rad(e.angle)
-      q:SetPoint("CENTER", f, "CENTER", (R1 + R2) / 2 * math.cos(a), (R1 + R2) / 2 * math.sin(a))
     end
     hideRest(v.list, n + 1)
     v.recall:SetShown(updateTool(v.recall) and true or false)
@@ -502,7 +517,6 @@ local function buildPole()
 
   for i, el in ipairs(POLE_ORDER) do
     local b = totemButton("ForeverTotemsPoleSeg" .. i, f, SEG)
-    b:SetPoint("TOP", v.drop, "BOTTOM", 0, -(GAP + 4) - (i - 1) * (SEG + GAP + 4))
     b:SetAttribute("type2", "click")
     b:SetAttribute("clickbutton2", v.toggles[i])
     b:EnableMouseWheel(true)
@@ -517,6 +531,7 @@ local function buildPole()
     band:SetPoint("LEFT", b, "LEFT", -7, 0); band:SetPoint("RIGHT", b, "RIGHT", 7, 0)
     band:SetHeight(SEG + 6)
     band:SetColorTexture(c[1] * 0.55, c[2] * 0.55, c[3] * 0.55, 0.9)
+    b.band = band
     -- spirit bar: drains as the totem runs out
     local sp = f:CreateTexture(nil, "ARTWORK")
     sp:SetPoint("BOTTOMLEFT", b, "BOTTOMRIGHT", 9, 0)
@@ -529,19 +544,25 @@ local function buildPole()
     v.segs[i] = b
   end
   v.recall = toolButton("ForeverTotemsPoleRecall", f, 24, FTO.RECALL, Keys.RECALL)
-  v.recall:SetPoint("TOP", v.segs[#v.segs], "BOTTOM", -14, -GAP - 4)
   v.call = toolButton("ForeverTotemsPoleCall", f, 24, FTO.CALL, Keys.CALL)
-  v.call:SetPoint("TOP", v.segs[#v.segs], "BOTTOM", 14, -GAP - 4)
   v.get, v.list = pool("ForeverTotemsPoleList", f, SMALL)
 
   function v.Layout()
     local unl = FTO:GetSetting("unlearned")
-    local n = 0
+    local n, row = 0, 0
+    local last = v.drop
     for i, el in ipairs(POLE_ORDER) do
       local b = v.segs[i]
+      local on = shown(el)
+      b:SetShown(on); b.band:SetShown(on)
+      if not on then v.rows[i]:Hide() end
+      if on then
+      b:ClearAllPoints()
+      b:SetPoint("TOP", v.drop, "BOTTOM", 0, -(GAP + 4) - row * (SEG + GAP + 4))
+      row, last = row + 1, b
       assign(b, FTO:SetTotem(el), { set = true, el = el })
       b.tip = { nil, "Mouse wheel: next " .. FTO.byElement[el].name .. " totem", "Right-click: all " .. FTO.byElement[el].name .. " totems" }
-      local list = FTO:Totems(el, unl)
+      local list = picks(el, unl)
       for j, x in ipairs(list) do
         n = n + 1
         local lb = v.get(n)
@@ -551,13 +572,16 @@ local function buildPole()
         lb:SetPoint("LEFT", v.rows[i], "LEFT", (j - 1) * (SMALL + GAP), 0)
         lb:Show()
       end
+      end
     end
+    v.recall:ClearAllPoints(); v.recall:SetPoint("TOP", last, "BOTTOM", -14, -GAP - 4)
+    v.call:ClearAllPoints(); v.call:SetPoint("TOP", last, "BOTTOM", 14, -GAP - 4)
     hideRest(v.list, n + 1)
     local r1 = updateTool(v.recall) and true or false
     local r2 = updateTool(v.call) and true or false
     v.recall:SetShown(r1); v.call:SetShown(r2)
     v.drop:SetAttribute("macrotext1", FTO:DropMacro())
-    v.height = PAD * 2 + 26 + #POLE_ORDER * (SEG + GAP + 4) + ((r1 or r2) and 32 or 6)
+    v.height = PAD * 2 + 26 + row * (SEG + GAP + 4) + ((r1 or r2) and 32 or 6)
   end
   function v.Size() return SEG + 28, v.height or 220 end
   v.toggler = v.toggleAll
@@ -653,9 +677,10 @@ function Layouts:Tick()
   -- totem pole: spirit bars and the aura
   local pole = views.pole
   if pole and pole.frame:IsShown() then
-    local up = 0
+    local up, want = 0, 0
     for i, el in ipairs(POLE_ORDER) do
       local a, sp = downs[el], pole.spirits[i]
+      if FTO:SetTotem(el) then want = want + 1 end
       if a then up = up + 1 end
       if a and a.left and a.duration and a.duration > 0 then
         sp:SetHeight(math.max(1, SEG * math.min(1, a.left / a.duration)))
@@ -664,7 +689,7 @@ function Layouts:Tick()
         sp:Hide()
       end
     end
-    local awake = up == #POLE_ORDER
+    local awake = want > 0 and up >= want -- every element you have is down
     pole.aura:SetShown(awake)
     if awake and not pole.auraAnim:IsPlaying() then pole.auraAnim:Play()
     elseif not awake then pole.auraAnim:Stop() end

@@ -150,6 +150,10 @@ local function build()
   local move = button(win, "Move", 104)
   move:SetPoint("LEFT", keys, "RIGHT", 8, 0)
   move:SetScript("OnClick", function() FTO.Layouts:ToggleMove() end)
+  -- closing the options locks the totems again
+  win:HookScript("OnHide", function()
+    if FTO.Layouts:Editing() then FTO.Layouts:ToggleMove() end
+  end)
   local reset = button(win, "Reset spot", 104)
   reset:SetPoint("LEFT", move, "RIGHT", 8, 0)
   reset:SetScript("OnClick", function() SlashCmdList.FOREVERTOTEMS("reset") end)

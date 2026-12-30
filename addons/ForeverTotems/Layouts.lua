@@ -480,9 +480,11 @@ local function buildRing()
   v.ring = popFrame("ForeverTotemsRingPop", f)
   v.ring:SetAllPoints(f)
   -- the ring track: dotted circles, the outer one in each element's colour
-  local function track(r, step, sz, colorFor)
+  v.dots = {}
+  local function track(r, step, sz, colorFor, keep)
     for deg = 0, 359, step do
       local d = v.ring:CreateTexture(nil, "BACKGROUND")
+      if keep then v.dots[#v.dots + 1] = { tex = d, deg = deg } end
       d:SetSize(sz, sz)
       local a = math.rad(deg)
       d:SetPoint("CENTER", f, "CENTER", r * math.cos(a), r * math.sin(a))
@@ -498,7 +500,7 @@ local function buildRing()
     end
     local c = best.color
     return { c[1], c[2], c[3], 0.75 }
-  end)
+  end, true)
   track(R1, 6, 3, function() return { THEME.gold[1], THEME.gold[2], THEME.gold[3], 0.6 } end)
   v.inner = {}
   for i, e in ipairs(FTO.ELEMENTS) do
@@ -548,16 +550,28 @@ local function buildRing()
       local first
       for _, g in ipairs(groups) do if #g.list > 0 then first = g; break end end
       local start = FTO.byElement[first.el].angle + (#first.list - 1) / 2 * step
+      local placed = {}
       for _, g in ipairs(groups) do
         for _, x in ipairs(g.list) do
           local b = v.get(n + 1)
           assign(b, x.t, { pick = true })
+          placed[#placed + 1] = { deg = start - n * step, el = g.el }
           local a = math.rad(start - n * step)
           b:ClearAllPoints()
           b:SetPoint("CENTER", f, "CENTER", R2 * math.cos(a), R2 * math.sin(a))
           b:Show()
           n = n + 1
         end
+      end
+      -- colour the outer track by the totem nearest each dot
+      for _, d in ipairs(v.dots) do
+        local best, bd = nil, 999
+        for _, p in ipairs(placed) do
+          local dd = math.abs(((d.deg - p.deg + 180) % 360) - 180)
+          if dd < bd then best, bd = p, dd end
+        end
+        local c = elColor(best.el)
+        d.tex:SetColorTexture(c[1], c[2], c[3], 0.75)
       end
     end
     hideRest(v.list, n + 1)
@@ -785,7 +799,9 @@ function Layouts:Tick()
   for _, b in ipairs(all) do
     if b:IsVisible() and b.totem then
       local a = downs[b.totem.el]
-      local mine = a and (b.set or FTO:IsDown(b.totem)) and a or nil
+      -- only when this button's own totem is the one down (a newer totem of
+      -- the same element replaces it)
+      local mine = a and FTO:IsDown(b.totem) or nil
       if mine and mine.left and timers then
         b.time:SetText(FTO.Clock(mine.left))
         local frac = (mine.duration and mine.duration > 0) and math.max(0, math.min(1, mine.left / mine.duration)) or 0

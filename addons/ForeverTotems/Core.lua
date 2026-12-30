@@ -35,6 +35,8 @@ FTO.SETTINGS = {
   { key = "flash", label = "Flash when a totem dies or runs out in combat", default = true },
   { key = "hotkeys", label = "Show hotkeys on the buttons", default = true },
   { key = "unlearned", label = "Show totems you haven't learned yet (grey)", default = true },
+  { key = "hideBlizzBar", label = "Hide Blizzard's totem bar", hint = "The game's own totem bar. Turn this off to get it back.", default = false },
+  { key = "hideBlizzTimers", label = "Hide Blizzard's totem timers by your portrait", default = false },
   { key = "barOpen", label = "Bar: keep every totem showing", hint = "Off: the arrow button opens and closes them.", default = false },
   { key = "ringOpen", label = "Ring: keep the ring open", hint = "Off: the middle button opens and closes it.", default = false },
 }
@@ -353,6 +355,7 @@ function H.PLAYER_LOGIN()
   local steps = {
     { "keys", function() FTO.Keys:Build() end },
     { "layouts", function() FTO.Layouts:Build() end },
+    { "blizzard", function() FTO.Blizz:Build() end },
   }
   for _, s in ipairs(steps) do
     local ok, err = pcall(s[2])

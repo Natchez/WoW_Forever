@@ -47,10 +47,9 @@ local editing, binding, pending = false, false, false
 -- Buttons
 ---------------------------------------------------------------------------
 
--- An element shows only once you know one of its totems (or with "show
--- totems you haven't learned" on)
+-- An element shows only once you know one of its totems
 local function shown(el)
-  return FTO:SetTotem(el) ~= nil or FTO:GetSetting("unlearned")
+  return FTO:SetTotem(el) ~= nil
 end
 
 -- The totems to pick from for an element: every one but your set totem,

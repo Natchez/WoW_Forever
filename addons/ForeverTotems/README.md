@@ -1,8 +1,12 @@
-# Forever Totems (v0.1.4)
+# Forever Totems (v0.1.5)
 
 A totem bar for shamans: your four quick-cast totems, every totem you know one click away, time left on the totems that are down, and a hotkey for any totem. Three layouts to try: a bar, a ring and a totem pole. Type `/ftotem` in game.
 
 Shamans only. On other classes it loads and does nothing.
+
+## What changed in 0.1.5
+- New options: **Hide Blizzard's totem bar** and **Hide Blizzard's totem timers by your portrait** (both off unless you tick them).
+- Fixed: the empty Air slot still showed while "show totems you haven't learned" was on (the default). An element now only appears once you know one of its totems.
 
 ## What changed in 0.1.4
 - **Pick totems in combat:** Shift-click a totem in an open list to make it your set totem, also mid-fight. The set slot, its hotkey and Drop set switch right away. (The mouse wheel on the totem pole still only works out of combat.)

@@ -53,6 +53,8 @@ FMG.SETTINGS = {
     hint = "Lights up the water or port button when they say \"water\" or \"port\".", default = true },
   { group = "General", key = "showBar", label = "Show the mage bar",
     hint = "Travel and food & water icons on screen. Move it with Edit Mode or /fmage move.", default = true },
+  { group = "General", key = "showBlast", label = "Show Arcane Blast spell power",
+    hint = "Under the mage bar after each Arcane Blast: your arcane spell power with the stacks.", default = true },
   { group = "General", key = "minimap", label = "Show the minimap button",
     hint = "Opens the travel popup. The mage bar does the same, so it's off unless you want both.", default = false },
 }
@@ -809,6 +811,7 @@ function H.PLAYER_LOGIN()
   FMG:RegisterSlash()
   if FMG.Travel then FMG:Try("travel build", FMG.Travel.Build, FMG.Travel) end
   if FMG.Bar then FMG:Try("bar build", FMG.Bar.Build, FMG.Bar) end
+  if FMG.Blast then FMG:Try("blast build", FMG.Blast.Build, FMG.Blast) end
   FMG:CheckAlerts(true)
   -- Item names can come in late on a fresh login
   C_Timer.After(5, function() FMG:Changed() end)

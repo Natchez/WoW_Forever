@@ -300,7 +300,7 @@ function Button:Build()
   local ag = btn.glow:CreateAnimationGroup()
   local a1 = ag:CreateAnimation("Alpha"); a1:SetFromAlpha(0.25); a1:SetToAlpha(0.75); a1:SetDuration(0.6); a1:SetOrder(1)
   local a2 = ag:CreateAnimation("Alpha"); a2:SetFromAlpha(0.75); a2:SetToAlpha(0.25); a2:SetDuration(0.6); a2:SetOrder(2)
-  ag:SetLoopingType("REPEAT")
+  ag:SetLooping("REPEAT")
   btn.pulse = ag
   btn:SetScript("OnEnter", tooltip)
   btn:SetScript("OnLeave", function() GameTooltip:Hide() end)

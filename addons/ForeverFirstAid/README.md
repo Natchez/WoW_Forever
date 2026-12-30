@@ -1,6 +1,9 @@
-# Forever First Aid (v0.1.0)
+# Forever First Aid (v0.1.1)
 
 One button for bandages, anti-venoms, tourniquets and poultices. It shows the right one for the moment, for your friendly target or for you. Any class. Type `/faid` for help.
+
+## What changed in 0.1.1
+- Fixed: the button didn't start. Same glow animation mistake as Forever Totems 0.1.1.
 
 ## What changed in 0.1.0 (first release)
 - New addon. Untested in game at release. If something is off, run `/faid debug` and say what it prints.

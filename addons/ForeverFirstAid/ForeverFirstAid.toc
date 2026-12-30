@@ -2,7 +2,7 @@
 ## Title: Forever First Aid
 ## Notes: One button for bandages, anti-venoms, tourniquets and poultices: it shows the right one for you or your friendly target. /faid
 ## Author: You
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: ForeverFirstAidDB
 
 Data.lua

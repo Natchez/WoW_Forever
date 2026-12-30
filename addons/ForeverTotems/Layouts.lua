@@ -86,7 +86,7 @@ local function newButton(name, parent, size, secure)
   local ag = b.flash:CreateAnimationGroup()
   local a1 = ag:CreateAnimation("Alpha"); a1:SetFromAlpha(0); a1:SetToAlpha(1); a1:SetDuration(0.25); a1:SetOrder(1)
   local a2 = ag:CreateAnimation("Alpha"); a2:SetFromAlpha(1); a2:SetToAlpha(0); a2:SetDuration(0.35); a2:SetOrder(2)
-  ag:SetLoopingType("REPEAT")
+  ag:SetLooping("REPEAT")
   b.flashAnim = ag
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
   all[#all + 1] = b
@@ -477,7 +477,7 @@ local function buildPole()
   local ag = v.aura:CreateAnimationGroup()
   local a1 = ag:CreateAnimation("Alpha"); a1:SetFromAlpha(0.3); a1:SetToAlpha(1); a1:SetDuration(0.9); a1:SetOrder(1)
   local a2 = ag:CreateAnimation("Alpha"); a2:SetFromAlpha(1); a2:SetToAlpha(0.3); a2:SetDuration(0.9); a2:SetOrder(2)
-  ag:SetLoopingType("REPEAT")
+  ag:SetLooping("REPEAT")
   v.auraAnim = ag
 
   v.drop = dropButton("ForeverTotemsPoleDrop", f, SEG)

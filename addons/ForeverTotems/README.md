@@ -1,8 +1,11 @@
-# Forever Totems (v0.1.3)
+# Forever Totems (v0.1.4)
 
 A totem bar for shamans: your four quick-cast totems, every totem you know one click away, time left on the totems that are down, and a hotkey for any totem. Three layouts to try: a bar, a ring and a totem pole. Type `/ftotem` in game.
 
 Shamans only. On other classes it loads and does nothing.
+
+## What changed in 0.1.4
+- **Pick totems in combat:** Shift-click a totem in an open list to make it your set totem, also mid-fight. The set slot, its hotkey and Drop set switch right away. (The mouse wheel on the totem pole still only works out of combat.)
 
 ## What changed in 0.1.3
 - An element you don't have a totem for yet (Air before level 30) no longer leaves an empty slot, in all three layouts.

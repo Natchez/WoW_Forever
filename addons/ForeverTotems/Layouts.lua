@@ -13,7 +13,7 @@
 --               row. When every element you have is down the pole
 --               lights up.
 --
--- Everywhere: click a totem to cast it, Shift-click a totem in a list to
+-- Everywhere: click a totem to cast it, Shift-click a totem in a list (also in combat) to
 -- make it that element's set totem. Totems that are down show their time
 -- left; a totem that dies or runs out in combat flashes red.
 --
@@ -166,6 +166,7 @@ local function assign(b, t, opts)
   end
   local known = FTO:Known(t)
   setSpell(b, known and FTO:SpellName(t) or nil)
+  b:SetAttribute("ftel", opts.pick and FTO.byElement[t.el].index or nil)
   if opts.pick then
     b:SetAttribute("shift-type1", "macro")
     b:SetAttribute("shift-macrotext1", "/stopmacro")
@@ -184,7 +185,10 @@ end
 local function onPostClick(self, button, down)
   if down or editing then return end
   if self.pick and self.totem and IsShiftKeyDown() and button == "LeftButton" then
-    if InCombatLockdown() then FTO:Print("pick totems after the fight."); return end
+    if InCombatLockdown() then
+      if Layouts.picker and FTO:Known(self.totem) then Layouts:PickedInCombat(self.totem) end
+      return
+    end
     if FTO:Known(self.totem) then
       FTO:PickSetTotem(self.totem)
       FTO:Print(("%s is your %s totem now."):format(self.totem.name, FTO.byElement[self.totem.el].name))
@@ -284,7 +288,10 @@ end
 local function pool(prefix, parent, size)
   local list = {}
   return function(i)
-    if not list[i] then list[i] = totemButton(prefix .. i, parent, size) end
+    if not list[i] then
+      list[i] = totemButton(prefix .. i, parent, size)
+      Layouts:WrapPick(list[i])
+    end
     return list[i]
   end, list
 end
@@ -627,6 +634,7 @@ function Layouts:Layout()
     end
   end
   cur.Layout()
+  Layouts.SyncPicker()
   cur.frame:Show()
   -- keep the middle where it was while the size changes
   local w, h = cur.Size()
@@ -745,6 +753,112 @@ end
 function Layouts:Editing() return editing end
 
 ---------------------------------------------------------------------------
+-- Picking a set totem in combat
+-- WoW only lets secure snippets change buttons in a fight. Shift-clicking a
+-- totem in a list runs this one: it puts that spell on every set button of
+-- its element (bar, ring, pole and the hidden key button) and rebuilds the
+-- Drop set macros. Lua then swaps the icons and saves the choice; the full
+-- refresh happens after the fight.
+---------------------------------------------------------------------------
+
+local PICK_SNIPPET = [=[
+  if down or button ~= "LeftButton" or not IsShiftKeyDown() then return end
+  local el, spell = self:GetAttribute("ftel"), self:GetAttribute("spell1")
+  if not el or not spell then return end
+  owner:SetAttribute("name" .. el, spell)
+  for n = 1, owner:GetAttribute("n" .. el) or 0 do
+    local b = owner:GetFrameRef("s" .. el .. "_" .. n)
+    if b then
+      b:SetAttribute(owner:GetAttribute("st" .. el .. "_" .. n), "spell")
+      b:SetAttribute(owner:GetAttribute("sa" .. el .. "_" .. n), spell)
+    end
+  end
+  local m
+  for i = 1, 4 do
+    local nm = owner:GetAttribute("name" .. i)
+    if nm then m = m and (m .. ", " .. nm) or nm end
+  end
+  if m then
+    m = "/castsequence reset=10 " .. m
+    for n = 1, owner:GetAttribute("nd") or 0 do
+      local d = owner:GetFrameRef("d" .. n)
+      if d then d:SetAttribute(owner:GetAttribute("da" .. n), m) end
+    end
+  end
+]=]
+
+function Layouts:WrapPick(b)
+  if Layouts.picker and SecureHandlerWrapScript and not b.pickWrapped then
+    pcall(SecureHandlerWrapScript, b, "OnClick", Layouts.picker, PICK_SNIPPET)
+    b.pickWrapped = true
+  end
+end
+
+local function buildPicker()
+  if not SecureHandlerWrapScript then return end
+  local h = CreateFrame("Frame", "ForeverTotemsPicker", UIParent, "SecureHandlerBaseTemplate")
+  Layouts.picker = h
+  local Keys = FTO.Keys
+  local poleIndex = {}
+  for j, el in ipairs(POLE_ORDER) do poleIndex[FTO.byElement[el].index] = j end
+  for i = 1, #FTO.ELEMENTS do
+    local refs = {
+      { views.bar.slots[i], "type1", "spell1" },
+      { views.ring.inner[i], "type1", "spell1" },
+      { views.pole.segs[poleIndex[i]], "type1", "spell1" },
+      { Keys and Keys:Button("ForeverTotemsSet" .. i), "type", "spell" },
+    }
+    local n = 0
+    for _, r in ipairs(refs) do
+      if r[1] then
+        n = n + 1
+        h:SetFrameRef("s" .. i .. "_" .. n, r[1])
+        h:SetAttribute("st" .. i .. "_" .. n, r[2])
+        h:SetAttribute("sa" .. i .. "_" .. n, r[3])
+      end
+    end
+    h:SetAttribute("n" .. i, n)
+  end
+  local drops = {
+    { views.bar.drop, "macrotext1" }, { views.pole.drop, "macrotext1" },
+    { views.ring.center, "macrotext2" }, { Keys and Keys:Button("ForeverTotemsDrop"), "macrotext" },
+  }
+  local n = 0
+  for _, d in ipairs(drops) do
+    if d[1] then
+      n = n + 1
+      h:SetFrameRef("d" .. n, d[1])
+      h:SetAttribute("da" .. n, d[2])
+    end
+  end
+  h:SetAttribute("nd", n)
+end
+
+-- Out of combat: tell the snippet what your set is now
+function Layouts.SyncPicker()
+  local h = Layouts.picker
+  if not h then return end
+  for i, e in ipairs(FTO.ELEMENTS) do
+    local t = FTO:SetTotem(e.key)
+    h:SetAttribute("name" .. i, t and FTO:SpellName(t) or nil)
+  end
+end
+
+-- After the snippet ran in combat: icons and the saved set
+function Layouts:PickedInCombat(t)
+  FTO:Set()[t.el] = t.name
+  local icon = FTO:SpellIcon(t)
+  for _, b in ipairs(all) do
+    if b.set and b.el == t.el then
+      b.totem = t
+      b.icon:SetTexture(icon); b.icon:SetDesaturated(false); b.icon:SetAlpha(1)
+    end
+  end
+  FTO:Print(("%s is your %s totem now."):format(t.name, FTO.byElement[t.el].name))
+  FTO:Changed() -- the rest refreshes after the fight
+end
+
+---------------------------------------------------------------------------
 -- Build (from Core on PLAYER_LOGIN, shamans only)
 ---------------------------------------------------------------------------
 
@@ -759,6 +873,7 @@ function Layouts:Build()
   views.bar = buildBar()
   views.ring = buildRing()
   views.pole = buildPole()
+  FTO:Try("picker", buildPicker)
   -- plain panel behind the bar only (the ring and pole draw their own)
   local bg = views.bar.frame:CreateTexture(nil, "BACKGROUND", nil, -3)
   bg:SetPoint("BOTTOMLEFT"); bg:SetPoint("BOTTOMRIGHT")

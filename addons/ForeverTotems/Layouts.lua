@@ -56,6 +56,14 @@ local function rounded(parent, edgeSize, bg)
 end
 Layouts.Rounded = rounded
 
+-- Shift-click the panel around the totems: open the options
+local function optionsOnShiftClick(panel)
+  panel:EnableMouse(true)
+  panel:SetScript("OnMouseUp", function(_, button)
+    if button == "LeftButton" and IsShiftKeyDown() and not editing then FTO.Options:Toggle() end
+  end)
+end
+
 local holder, overlay
 local views = {}      -- bar, ring, pole: { frame, Layout(), toggler, size() }
 local all = {}        -- every button that shows a totem
@@ -605,6 +613,7 @@ local function buildPole()
   v.panel:SetFrameLevel(math.max(0, f:GetFrameLevel() - 1))
   v.panel:SetFill(THEME.bg[1], THEME.bg[2], THEME.bg[3], THEME.bg[4])
   v.panel:SetColorTexture(THEME.border[1], THEME.border[2], THEME.border[3], 0.9)
+  optionsOnShiftClick(v.panel)
   -- gold border that pulses when every element you have is down
   v.aura = rounded(f, 14)
   v.aura:SetPoint("TOPLEFT", -3, 3); v.aura:SetPoint("BOTTOMRIGHT", 3, -3)
@@ -653,15 +662,7 @@ local function buildPole()
       FTO:CycleSetTotem(el, delta > 0 and -1 or 1)
     end)
     b.tip = { nil }
-    -- spirit bar beside the totem: drains as it runs out
-    local c = elColor(el)
-    local sp = f:CreateTexture(nil, "ARTWORK")
-    sp:SetPoint("BOTTOMLEFT", b, "BOTTOMRIGHT", 3, INSET)
-    sp:SetWidth(3)
-    sp:SetColorTexture(c[1], c[2], c[3], 1)
-    sp:Hide()
-    v.spirits[i] = sp
-    rows[i]:SetPoint("LEFT", b, "RIGHT", PAD + 6 + GAP + 4, 0)
+    rows[i]:SetPoint("LEFT", b, "RIGHT", PAD + GAP + 4, 0)
     v.segs[i] = b
   end
   v.recall = toolButton("ForeverTotemsPoleRecall", f, SEG, FTO.RECALL, Keys.RECALL)
@@ -676,18 +677,18 @@ local function buildPole()
       b:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -y)
       y = y + SEG + GAP
     end
+    -- a divider takes one more gap, centred between the buttons
     local function divider(d)
       d:ClearAllPoints()
-      d:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 4, -(y - 1))
+      d:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 4, -y)
       y = y + GAP
     end
-    place(v.drop)
-    divider(v.div1)
+    v.div1:Hide()
     for i, el in ipairs(POLE_ORDER) do
       local b = v.segs[i]
       local on = shown(el)
       b:SetShown(on)
-      if not on then v.rows[i]:Hide(); v.spirits[i]:Hide() end
+      if not on then v.rows[i]:Hide() end
       if on then
         place(b)
         assign(b, FTO:SetTotem(el), { set = true, el = el })
@@ -712,16 +713,16 @@ local function buildPole()
     hideRest(v.list, n + 1)
     local r1 = updateTool(v.recall) and true or false
     local r2 = updateTool(v.call) and true or false
-    v.div2:SetShown(r1 or r2)
-    if r1 or r2 then divider(v.div2) end
+    divider(v.div2)
     v.recall:SetShown(r1); v.call:SetShown(r2)
     if r1 then place(v.recall) end
     if r2 then place(v.call) end
+    place(v.drop)
     v.drop:SetAttribute("macrotext1", FTO:DropMacro())
     updateDrop(v.drop)
     v.height = y - GAP + PAD
   end
-  function v.Size() return PAD * 2 + SEG + 6, v.height or 220 end
+  function v.Size() return PAD * 2 + SEG, v.height or 220 end
   v.toggler = v.toggleAll
   v.pops = rows
   v.setButtons = v.segs
@@ -815,20 +816,13 @@ function Layouts:Tick()
       if d and d > 1.6 then b.cd:SetCooldown(s, d) else b.cd:Clear() end
     end
   end
-  -- totem pole: spirit bars and the aura
+  -- totem pole: the gold edge
   local pole = views.pole
   if pole and pole.frame:IsShown() then
     local up, want = 0, 0
-    for i, el in ipairs(POLE_ORDER) do
-      local a, sp = downs[el], pole.spirits[i]
+    for _, el in ipairs(POLE_ORDER) do
       if FTO:SetTotem(el) then want = want + 1 end
-      if a then up = up + 1 end
-      if a and a.left and a.duration and a.duration > 0 then
-        sp:SetHeight(math.max(1, (SEG - INSET * 2) * math.min(1, a.left / a.duration)))
-        sp:Show()
-      else
-        sp:Hide()
-      end
+      if downs[el] then up = up + 1 end
     end
     local awake = want > 0 and up >= want -- every element you have is down
     pole.aura:SetShown(awake)
@@ -1014,6 +1008,7 @@ function Layouts:Build()
   bg:SetFrameLevel(math.max(0, views.bar.frame:GetFrameLevel() - 1))
   bg:SetFill(THEME.bg[1], THEME.bg[2], THEME.bg[3], THEME.bg[4])
   bg:SetColorTexture(THEME.border[1], THEME.border[2], THEME.border[3], 0.9)
+  optionsOnShiftClick(bg)
 
   overlay = CreateFrame("Frame", nil, holder, "BackdropTemplate")
   overlay:SetPoint("TOPLEFT", -3, 3); overlay:SetPoint("BOTTOMRIGHT", 3, -3)

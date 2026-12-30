@@ -37,6 +37,7 @@ FTO.SETTINGS = {
   { key = "unlearned", label = "Show totems you haven't learned yet (grey)", default = true },
   { key = "hideBlizzBar", label = "Hide Blizzard's totem bar", hint = "The game's own totem bar. Turn this off to get it back.", default = false },
   { key = "hideBlizzTimers", label = "Hide Blizzard's totem timers by your portrait", default = false },
+  { key = "minimap", label = "Show the minimap button", hint = "Left-click: these options. You can also Shift-click the panel around the totems.", default = true },
   { key = "barOpen", label = "Bar: keep every totem showing", hint = "Off: the arrow button opens and closes them.", default = false },
   { key = "ringOpen", label = "Ring: keep the ring open", hint = "Off: the middle button opens and closes it.", default = false },
 }
@@ -356,6 +357,7 @@ function H.PLAYER_LOGIN()
     { "keys", function() FTO.Keys:Build() end },
     { "layouts", function() FTO.Layouts:Build() end },
     { "blizzard", function() FTO.Blizz:Build() end },
+    { "minimap", function() FTO.Minimap:Build() end },
   }
   for _, s in ipairs(steps) do
     local ok, err = pcall(s[2])

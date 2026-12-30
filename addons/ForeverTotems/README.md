@@ -1,8 +1,13 @@
-# Forever Totems (v0.1.9)
+# Forever Totems (v0.1.10)
 
 A totem bar for shamans: your four quick-cast totems, every totem you know one click away, time left on the totems that are down, and a hotkey for any totem. Three layouts to try: a bar, a ring and a totem pole. Type `/ftotem` in game.
 
 Shamans only. On other classes it loads and does nothing.
+
+## What changed in 0.1.10
+- **Minimap button** (on unless you turn it off in Options): left-click opens the options, right-click opens or closes every totem, drag it around the minimap.
+- **Shift-click the panel** around the totems (bar or totem pole) to open the options.
+- Totem pole: Drop set moved to the bottom (under Totemic Recall and Call of the Elements), even padding on both sides (the side spirit bars are gone; each totem's time bar runs underneath it, like on the bar), and the divider sits centred between the buttons.
 
 ## What changed in 0.1.9
 - Fixed: a totem's timer kept running after another totem of the same element replaced it. Each button now only shows a timer (and glow) while its own totem is the one down.

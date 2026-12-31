@@ -201,11 +201,26 @@ end
 
 -- Pressing or releasing Shift redraws a tooltip we added to, by re-running
 -- the hovered button's OnEnter (how Blizzard's own tooltips refresh).
+-- Never on a protected button (action bars) or in combat: running a secure
+-- button's OnEnter from addon code taints it, and Blizzard then blocks the
+-- action bars in combat ("ForeverProfessions has been blocked..."). There
+-- you see the Shift detail when you hover the button again.
+local function safeOwner(owner)
+  if not owner or not owner.GetScript then return false end
+  if owner.IsForbidden and owner:IsForbidden() then return false end
+  if owner.IsProtected and owner:IsProtected() then return false end
+  if owner.action ~= nil or owner.GetAttribute and owner:GetAttribute("type") ~= nil then return false end
+  return true
+end
+FP.SafeTooltipOwner = safeOwner
+
 FP:On("MODIFIER_STATE_CHANGED", function(key)
   if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
+  if InCombatLockdown() then return end
   if not GameTooltip:IsShown() or not GameTooltip.__fpItem or not FP:GetSetting("tipShift") then return end
   local owner = GameTooltip:GetOwner()
-  local enter = owner and owner.GetScript and owner:GetScript("OnEnter")
+  if not safeOwner(owner) then return end
+  local enter = owner:GetScript("OnEnter")
   if enter and owner:IsMouseOver() then pcall(enter, owner) end
 end)
 

@@ -1,6 +1,10 @@
-# Forever Professions (v0.2.11)
+# Forever Professions (v0.2.12)
 
 Shows which recipes use an item, and every profession across all your characters. Type `/fp` in game.
+
+## What changed in 0.2.12
+- Fixed the "ForeverProfessions has been blocked from an action" popup. Pressing Shift over an item on your action bars (to see the top recipes) re-ran the button's own tooltip code, which tainted Blizzard's action bars; changing forms, stances or bar pages in combat was then blocked. Shift no longer redraws tooltips of action bar buttons or in combat: hover the button again to see the detail there.
+- Recipe table updated from the latest saved files.
 
 ## What changed in 0.2.11
 - **Learned at:** the skill a recipe is learned at shows in front of its name on the Recipes page, in the recipe details ("learned at 75") and in item tooltips ("(75)"), when it's known. See "Skill levels" below.

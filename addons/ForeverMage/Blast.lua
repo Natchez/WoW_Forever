@@ -17,6 +17,12 @@ Blast.PER_STACK = 0.12
 Blast.MAX = 4
 
 local frame, base -- base = arcane spell power with no stacks
+local lastInt     -- Intellect the last time the game let us read it
+-- Stacks counted from your own casts. In combat Forever hides aura details
+-- (secret values), so this is what the box goes by until the fight ends.
+-- The buff lasts 18 sec from the first cast; more casts don't refresh it.
+local counted = { stacks = 0, expires = 0 }
+Blast.DURATION = 18
 
 local function spellPower()
   if not GetSpellBonusDamage then return nil end
@@ -27,7 +33,27 @@ end
 
 local function intellect()
   local ok, _, v = pcall(UnitStat, "player", 4)
-  return (ok and tonumber(safe(v))) or 0
+  v = ok and tonumber(safe(v))
+  if v then lastInt = v end
+  return v or lastInt or 0
+end
+
+-- UNIT_SPELLCAST_SUCCEEDED: one more stack
+function Blast:OnCast(spell)
+  local known = false
+  for _, id in ipairs(Blast.RANKS) do if spell == id then known = true end end
+  if not known then return end
+  local now = GetTime()
+  if now >= counted.expires then
+    counted.stacks, counted.expires = 1, now + Blast.DURATION
+  else
+    counted.stacks = math.min(Blast.MAX, counted.stacks + 1)
+  end
+end
+
+function Blast:Counted()
+  if GetTime() >= counted.expires then counted.stacks = 0 end
+  return counted.stacks, counted.stacks > 0 and (counted.expires - GetTime()) or nil
 end
 
 function Blast:Known()
@@ -41,32 +67,44 @@ function Blast:Stacks()
   local name = FMG:SpellName(Blast.RANKS[1], "Arcane Blast")
   local ids = {}
   for _, id in ipairs(Blast.RANKS) do ids[id] = true end
-  if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return 0 end
+  if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return Blast:Counted() end
+  local hidden = false
   for _, filter in ipairs({ "HELPFUL", "HARMFUL" }) do
     for i = 1, 40 do
       local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, filter)
-      if not ok or type(a) ~= "table" then break end
+      if not ok then hidden = true; break end
+      if type(a) ~= "table" then break end
       local n, id = safe(a.name), safe(a.spellId)
+      if n == nil and id == nil then hidden = true end
       if (id and ids[id]) or (n and n == name) then
-        local stacks = tonumber(safe(a.applications)) or 1
+        local stacks = tonumber(safe(a.applications))
         local exp = tonumber(safe(a.expirationTime))
-        return math.max(1, stacks), exp and exp > 0 and math.max(0, exp - GetTime()) or nil
+        if not stacks then return Blast:Counted() end -- stack count hidden
+        stacks = math.max(1, stacks)
+        -- the game's numbers win: line our count up with them
+        counted.stacks = stacks
+        if exp and exp > 0 then counted.expires = exp end
+        return stacks, exp and exp > 0 and math.max(0, exp - GetTime()) or nil
       end
     end
   end
+  if hidden then return Blast:Counted() end
+  counted.stacks = 0 -- the game says no buff
   return 0
 end
 
 -- { sp, gain, stacks, left, estimated }
 function Blast:State()
-  local sp = spellPower() or 0
+  local read = spellPower()
+  local int = intellect() -- also remembers it for when combat hides it
   local stacks, left = Blast:Stacks()
-  if stacks == 0 then base = sp end
-  local gain = base and (sp - base) or 0
+  if stacks == 0 and read then base = read end
+  local sp = read or base or 0
+  local gain = (read and base) and (read - base) or 0
   local est = false
   if stacks > 0 and gain <= 0 then
     -- the game's number doesn't include the stacks: work it out
-    gain = math.floor(intellect() * Blast.PER_STACK * stacks + 0.5)
+    gain = math.floor(int * Blast.PER_STACK * stacks + 0.5)
     sp, est = sp + gain, true
   end
   return { sp = sp, gain = gain, stacks = stacks, left = left, estimated = est }
@@ -115,16 +153,24 @@ function Blast:Build()
   frame:Hide()
 
   local ev = CreateFrame("Frame")
-  for _, e in ipairs({ "UNIT_AURA", "UNIT_STATS", "PLAYER_EQUIPMENT_CHANGED", "SPELLS_CHANGED" }) do
+  for _, e in ipairs({ "UNIT_AURA", "UNIT_STATS", "PLAYER_EQUIPMENT_CHANGED", "SPELLS_CHANGED", "UNIT_SPELLCAST_SUCCEEDED" }) do
     pcall(ev.RegisterEvent, ev, e)
   end
-  ev:SetScript("OnEvent", function(_, e, unit)
-    if e == "UNIT_AURA" or e == "UNIT_STATS" then
+  ev:SetScript("OnEvent", function(_, e, unit, _, spell)
+    if e == "UNIT_SPELLCAST_SUCCEEDED" then
       if safe(unit) ~= "player" then return end
+      FMG:Try("blast cast", Blast.OnCast, Blast, safe(spell))
+    elseif e == "UNIT_AURA" or e == "UNIT_STATS" then
+      -- in combat the unit can come through hidden: update anyway
+      local u = safe(unit)
+      if u and u ~= "player" then return end
     end
     FMG:Try("blast " .. e, Blast.Update, Blast)
   end)
-  C_Timer.NewTicker(0.5, function() if frame:IsShown() then FMG:Try("blast tick", Blast.Update, Blast) end end)
+  -- twice a second, shown or not: catches stacks the events didn't report
+  C_Timer.NewTicker(0.5, function()
+    if FMG:GetSetting("showBlast") then FMG:Try("blast tick", Blast.Update, Blast) end
+  end)
   FMG:OnSetting("showBlast", function() Blast:Update() end)
   Blast:Update()
 end

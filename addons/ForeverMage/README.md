@@ -1,8 +1,11 @@
-# Forever Mage (v0.2.2)
+# Forever Mage (v0.2.3)
 
 A mage kit in one spot. `/fmage` shows your conjured water and food with a button that tops them up one cast at a time and another that trades them to your target, plus your reagents with keep amounts and a one-click restock at a reagent vendor. A small mage bar stays on screen: one icon for teleports and portals, one that eats and drinks in a click, and one for your mana gem.
 
 Mages only. On other classes it loads and does nothing.
+
+## What changed in 0.2.3
+- Fixed: the Arcane Blast box often didn't show your stacks until the fight ended. In combat Forever hides buff details from addons, so the box now counts your Arcane Blast casts itself (18 sec from the first cast, up to 4) and works out the spell power from your Intellect and the spell power it saw before the fight ("~" in front). Out of combat it lines up with the game's own numbers again.
 
 ## What changed in 0.2.2
 - **Arcane Blast spell power:** after each Arcane Blast, a small box under the mage bar shows your arcane spell power with the stacks (each adds 12% of your Intellect, up to 4), how much the stacks added, the stack pips and the seconds left. It hides when the stacks drop. Handy for judging your next Arcane Wrath. Turn it off in Options > General. A "~" in front means the game didn't count the stacks in its own number, so the addon worked them out.

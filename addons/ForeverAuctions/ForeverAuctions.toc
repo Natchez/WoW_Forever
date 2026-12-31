@@ -2,7 +2,7 @@
 ## Title: Forever Auctions
 ## Notes: Search the auction house by what the tooltip says: "elemental", "chance on hit", "resistance". A drawer beside the auction house. /fauc
 ## Author: You
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: ForeverAuctionsDB
 
 Core.lua

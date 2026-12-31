@@ -1,6 +1,9 @@
-# Forever Auctions (v0.1.0)
+# Forever Auctions (v0.1.1)
 
 Search the auction house by what the tooltip says, not just the name: "elemental", "chance on hit", "resistance", "+fire damage". A drawer opens on the right edge of the auction house. Type `/fauc` for help.
+
+## What changed in 0.1.1
+- The text search now keeps all of Blizzard's filters (Usable, rarity, level range, name, category). It presses Blizzard's Search first and pages through exactly that search, so the text only narrows it. The drawer says "+ your Blizzard filters" when they're in use.
 
 ## What changed in 0.1.0 (first release)
 - New addon. Untested in game at release. If something is off, run `/fauc debug` and say what it prints.
@@ -11,7 +14,7 @@ Search the auction house by what the tooltip says, not just the name: "elemental
 3. Log in and open the auction house.
 
 ## Using it
-1. In Blizzard's auction house, pick a category (Weapons, or Two-Handed Swords) and, if you like, a name or level range. The text search narrows Blizzard's search, so a smaller category is faster.
+1. Set Blizzard's search the way you like it: category, name, level range, Usable, rarity. The text search presses Blizzard's Search for you and keeps every one of those filters, then checks the tooltip on top. A smaller category is faster.
 2. In the drawer, type what the tooltip should say and press Enter (or Search). Every word must appear somewhere in the tooltip; put "a phrase in quotes" to keep words together.
 3. It pages through the results and reads each tooltip (WoW allows about one page of 50 a second). A bar shows how far it is; **Stop** ends it early.
 4. Matches list the cheapest buyout each, how many are up, and the line that matched. **Click** a match and Blizzard's list looks it up, so you buy it there as usual. **Shift-click** links it in chat.

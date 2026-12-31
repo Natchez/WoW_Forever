@@ -13,7 +13,7 @@ Our addons for World of Warcraft: Forever.
 | [ForeverMage](addons/ForeverMage) | 0.2.2 | Mage kit: an on-screen bar (teleports and portals; eat and drink in a click; mana gem), water and food topped up and traded, and reagent keep amounts with a one-click restock. Type `/fmage` in game. See its [README](addons/ForeverMage/README.md). |
 | [ForeverTotems](addons/ForeverTotems) | 0.1.10 | Shaman totems: a quick-cast set of four, every totem you know a click away, timers, totem sets and a hotkey for any totem. Three layouts: bar, ring and totem pole. Type `/ftotem` in game. See its [README](addons/ForeverTotems/README.md). |
 | [ForeverFirstAid](addons/ForeverFirstAid) | 0.1.1 | One button for bandages, anti-venoms, tourniquets and poultices: it shows the right one for you or your friendly target (Alt-click cures poison in combat). Type `/faid` in game. See its [README](addons/ForeverFirstAid/README.md). |
-| [ForeverAuctions](addons/ForeverAuctions) | 0.1.0 | Search the auction house by tooltip text ("elemental", "chance on hit") from a drawer beside it. Type `/fauc` in game. See its [README](addons/ForeverAuctions/README.md). |
+| [ForeverAuctions](addons/ForeverAuctions) | 0.1.1 | Search the auction house by tooltip text ("elemental", "chance on hit") from a drawer beside it. Type `/fauc` in game. See its [README](addons/ForeverAuctions/README.md). |
 
 ## Layout
 

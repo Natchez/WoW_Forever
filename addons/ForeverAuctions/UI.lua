@@ -191,6 +191,7 @@ function UI:Refresh()
   scroll:SetPoint("BOTTOMRIGHT", drawer, "BOTTOMRIGHT", -PAD - 22, PAD)
   status:ClearAllPoints(); status:SetPoint("TOPLEFT", drawer, "TOPLEFT", PAD, -(UI.chipsBottom + 4))
   bar:ClearAllPoints(); bar:SetPoint("TOPLEFT", drawer, "TOPLEFT", PAD, -(UI.chipsBottom + 20))
+  UI.hint:SetText((last and last.base and last.base.fromBlizzard) and "|cff7fd36b+ your Blizzard filters|r" or "narrows Blizzard's search")
   if s then
     local frac = s.kind == "classic" and (s.page / math.max(1, s.pages)) or (s.total > 0 and 0.5 or 0.1)
     barFill:SetWidth(math.max(1, (W - PAD * 2) * math.min(1, frac)))
@@ -244,6 +245,7 @@ local function build()
   title:SetText("Text matches")
   title:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
   local hint = drawer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  UI.hint = hint
   hint:SetPoint("TOPRIGHT", -PAD, -PAD - 2)
   hint:SetText("narrows Blizzard's search")
 

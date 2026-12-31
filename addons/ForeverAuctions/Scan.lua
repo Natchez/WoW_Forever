@@ -18,6 +18,34 @@ local PER_PAGE = 50
 local scan -- the running scan, or nil
 
 ---------------------------------------------------------------------------
+-- Blizzard's last search: every filter you set (name, levels, usable,
+-- rarity, category) exactly as Blizzard sent it. The text search pages
+-- through that same search, so your filters always apply.
+---------------------------------------------------------------------------
+
+local blizz = {}  -- classic = { args, n }, modern = query table
+local ours = false -- true while we send our own query
+
+local function pack(...) return { n = select("#", ...), ... } end
+
+if QueryAuctionItems then
+  hooksecurefunc("QueryAuctionItems", function(...)
+    if ours then return end
+    blizz.classic = pack(...)
+  end)
+end
+if C_AuctionHouse and C_AuctionHouse.SendBrowseQuery then
+  hooksecurefunc(C_AuctionHouse, "SendBrowseQuery", function(q)
+    if ours or type(q) ~= "table" then return end
+    local copy = {}
+    for k, v in pairs(q) do copy[k] = v end
+    blizz.modern = copy
+  end)
+end
+
+function Scan:BlizzardSearch(kind) return blizz[kind] end
+
+---------------------------------------------------------------------------
 -- Tooltip lines of an item (link or item id)
 ---------------------------------------------------------------------------
 
@@ -149,6 +177,8 @@ local function boxText(name)
 end
 
 local function classicBase()
+  local b = blizz.classic
+  if b then return { args = b } end
   local minL, maxL = tonumber(boxText("BrowseMinLevel")), tonumber(boxText("BrowseMaxLevel"))
   local usable = _G.IsUsableCheckButton and _G.IsUsableCheckButton:GetChecked() and true or false
   return { name = boxText("BrowseName"), minL = minL, maxL = maxL, usable = usable, filter = classicFilter() }
@@ -158,7 +188,18 @@ local function classicQuery()
   local b = scan.base
   scan.waiting = true
   scan.askedAt = GetTime()
-  local ok, err = pcall(QueryAuctionItems, b.name, b.minL, b.maxL, scan.page, b.usable, nil, false, false, b.filter)
+  local ok, err
+  ours = true
+  if b.args then
+    -- Blizzard's own arguments, our page (argument 4), never "get all"
+    local a = {}
+    for i = 1, math.max(b.args.n, 9) do a[i] = b.args[i] end
+    a[4], a[7] = scan.page, false
+    ok, err = pcall(QueryAuctionItems, unpack(a, 1, math.max(b.args.n, 9)))
+  else
+    ok, err = pcall(QueryAuctionItems, b.name, b.minL, b.maxL, scan.page, b.usable, nil, false, false, b.filter)
+  end
+  ours = false
   if not ok then FA:Err("query", err); finish("error") end
 end
 
@@ -220,6 +261,7 @@ end)
 ---------------------------------------------------------------------------
 
 local function modernBase()
+  if blizz.modern then return { query = blizz.modern } end
   local f = _G.AuctionHouseFrame
   local text = ""
   local sb = f and f.SearchBar and f.SearchBar.SearchBox
@@ -229,7 +271,19 @@ local function modernBase()
     local ok, a = pcall(f.CategoriesList.GetCategoryFilterData, f.CategoriesList)
     if ok then classFilters = a end
   end
-  return { name = text, classFilters = classFilters or {} }
+  local base = { name = text, classFilters = classFilters or {}, filters = {} }
+  local fb = f and f.SearchBar and f.SearchBar.FilterButton
+  if fb then
+    if fb.GetLevelFilter then
+      local ok, lo, hi = pcall(fb.GetLevelFilter, fb)
+      if ok then base.minLevel, base.maxLevel = lo, hi end
+    end
+    if fb.CalculateFiltersArray then
+      local ok, arr = pcall(fb.CalculateFiltersArray, fb)
+      if ok and type(arr) == "table" then base.filters = arr end
+    end
+  end
+  return base
 end
 
 local function modernReady()
@@ -238,12 +292,21 @@ end
 
 local function modernQuery()
   local b = scan.base
-  local q = { searchString = b.name, sorts = {}, filters = {}, itemClassFilters = b.classFilters }
-  if Enum and Enum.AuctionHouseSortOrder then
-    q.sorts = { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } }
+  local q
+  if b.query then
+    q = {}
+    for k, v in pairs(b.query) do q[k] = v end
+  else
+    q = { searchString = b.name, sorts = {}, filters = b.filters, itemClassFilters = b.classFilters,
+          minLevel = b.minLevel, maxLevel = b.maxLevel }
+    if Enum and Enum.AuctionHouseSortOrder then
+      q.sorts = { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } }
+    end
   end
   scan.waiting = true
+  ours = true
   local ok, err = pcall(C_AuctionHouse.SendBrowseQuery, q)
+  ours = false
   if not ok then FA:Err("browse query", err); finish("error") end
 end
 
@@ -306,20 +369,47 @@ function Scan:Start(text)
   scan = { kind = kind, text = FA.Clean(text), terms = terms, page = 0, pages = 1, read = 0, total = 0,
            matches = {}, byKey = {}, started = GetTime() }
   FA:DB().last = scan.text
+  -- Press Blizzard's own Search first: it sends your current filters (and
+  -- we remember them); its first page is our first page.
+  local mine = scan
   if kind == "classic" then
-    scan.base = classicBase()
-    classicNext()
-  else
-    scan.base = modernBase()
     local function go()
-      if not scan then return end
+      if scan ~= mine then return end
+      if CanSendAuctionQuery and not CanSendAuctionQuery() then C_Timer.After(0.3, go) return end
+      blizz.classic = nil
+      scan.waiting = true
+      local btn = _G.BrowseSearchButton
+      if btn and btn.Click then pcall(btn.Click, btn) end
+      local b = blizz.classic
+      if b and (b[4] or 0) == 0 then
+        scan.base = { args = b, fromBlizzard = true }
+      else
+        scan.waiting = false
+        scan.base = classicBase()
+        classicNext()
+      end
+      changed()
+    end
+    go()
+  else
+    local function go()
+      if scan ~= mine then return end
       if not modernReady() then C_Timer.After(0.3, go) return end
-      modernQuery()
+      blizz.modern = nil
+      scan.waiting = true
+      local sb = _G.AuctionHouseFrame and _G.AuctionHouseFrame.SearchBar
+      if sb and sb.StartSearch then pcall(sb.StartSearch, sb) end
+      if blizz.modern then
+        scan.base = { query = blizz.modern, fromBlizzard = true }
+      else
+        scan.base = modernBase()
+        modernQuery()
+      end
+      changed()
     end
     go()
   end
   -- give up if the auction house never answers
-  local mine = scan
   C_Timer.After(20, function()
     if scan == mine and scan.read == 0 and scan.waiting then finish("no answer") end
   end)
@@ -344,4 +434,7 @@ function Scan:ShowInBlizzard(m)
   end
 end
 
-FA:On("AUCTION_HOUSE_CLOSED", function() if scan then finish("closed") end end)
+FA:On("AUCTION_HOUSE_CLOSED", function()
+  if scan then finish("closed") end
+  blizz = {} -- start fresh next visit
+end)

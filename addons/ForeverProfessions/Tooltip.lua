@@ -102,22 +102,24 @@ local function annotate(tip, item)
   local shift = IsShiftKeyDown() and FP:GetSetting("tipShift")
   local gL, gR
   if FP:GetSetting("tipGather") and FP.GatherLine then gL, gR = FP:GatherLine(item) end
-  if not shift and not gL and not FP:GetSetting("tipLine") and not FP:GetSetting("tipCounts") and not FP:GetSetting("tipPrice") then return end
+  local de = FP:GetSetting("tipDE") and FP.Disenchant and FP:Disenchant(item)
+  if not shift and not gL and not de and not FP:GetSetting("tipLine") and not FP:GetSetting("tipCounts") and not FP:GetSetting("tipPrice") then return end
   local u = FP:Uses(item)
   local hasUses = u and (u.known + u.learn + u.other) > 0
   local holders = FP:GetSetting("tipCounts") and isMaterial(item, u) and FP:Holders(item) or {}
   local price, age
   if FP:GetSetting("tipPrice") then price, age = FP:Price(item) end
-  if not hasUses and #holders == 0 and not price and not gL then return end
+  if not hasUses and #holders == 0 and not price and not gL and not de then return end
   tip.__fpDone, tip.__fpItem = true, item
   local priceLine = price and (GOLD .. "AH:|r " .. FP:Money(price) .. MUTED .. " each  ·  " .. FP:Age(age) .. "|r")
 
   if not shift then
     if gL then tip:AddDoubleLine(gL, gR, 1, 1, 1, 1, 1, 1) end
     if priceLine then tip:AddLine(priceLine) end
+    if de then tip:AddLine(GOLD .. "Disenchant:|r " .. FP:DisenchantLine(de), 1, 1, 1, true) end
     if #holders > 0 then addHolders(tip, holders) end
     if hasUses and FP:GetSetting("tipLine") then tip:AddLine(summaryLine(u)) end
-    if FP:GetSetting("tipHint") and FP:GetSetting("tipShift") and (hasUses or #holders > 0) then
+    if FP:GetSetting("tipHint") and FP:GetSetting("tipShift") and (hasUses or #holders > 0 or de) then
       tip:AddLine(FAINT .. "Shift: details|r")
     end
     tip:Show()
@@ -136,6 +138,14 @@ local function annotate(tip, item)
     local ok, _, _, _, _, _, _, _, stack = pcall(f, item)
     stack = ok and tonumber(safe(stack)) or nil
     if stack and stack > 1 then tip:AddLine(MUTED .. "  a stack of " .. stack .. ": |r" .. FP:Money(price * stack)) end
+  end
+  if de then
+    tip:AddLine(" ")
+    tip:AddDoubleLine(GOLD .. "Disenchants into|r", MUTED .. "needs Enchanting " .. de.skill .. "|r", 1, 1, 1, 1, 1, 1)
+    for _, r in ipairs(FP:DisenchantRows(de)) do tip:AddDoubleLine("  " .. r[1], r[2], 1, 1, 1, 0.66, 0.6, 0.48) end
+    if de.value then
+      tip:AddLine(MUTED .. "  worth about |r" .. FP:Money(de.value) .. (de.unpriced > 0 and (MUTED .. " (" .. de.unpriced .. " not priced)|r") or ""))
+    end
   end
   if #holders > 0 then
     tip:AddLine(" ")

@@ -479,6 +479,28 @@ local function fillDetail(e, pr)
     d.summary:SetText(can > 0 and ("You can make " .. GREEN .. can .. "|r.") or (MUTED .. "You can't make this yet.|r"))
   end
   if money ~= "" then d.summary:SetText(d.summary:GetText() .. money) end
+  -- what the made item disenchants into, and whether that beats selling it
+  local de = e.made and FP.Disenchant and FP:Disenchant(e.made)
+  if de then
+    local lines = { "\n\n" .. GOLD .. "Disenchants into|r" .. MUTED .. "  ·  needs Enchanting " .. de.skill .. "|r" }
+    for _, r in ipairs(FP:DisenchantRows(de)) do
+      lines[#lines + 1] = "  " .. r[1] .. (r[2] ~= "" and (MUTED .. "  ·  " .. r[2] .. "|r") or "")
+    end
+    if de.value then
+      local sells = FP:Price(e.made)
+      local vs = ""
+      if sells then
+        vs = de.value > sells and (GREEN .. "  ·  more than selling it (" .. FP:Money(sells) .. ")|r")
+          or (MUTED .. "  ·  selling it gets " .. FP:Money(sells) .. "|r")
+      end
+      lines[#lines + 1] = MUTED .. "  worth about |r" .. FP:Money(de.value) .. vs
+    end
+    local best, who = FP:BestEnchanter()
+    if who and best >= de.skill then
+      lines[#lines + 1] = MUTED .. "  " .. FP:CharName(who, true) .. MUTED .. " can disenchant it (Enchanting " .. best .. ")|r"
+    end
+    d.summary:SetText(d.summary:GetText() .. table.concat(lines, "\n"))
+  end
 end
 
 local function fillRecipes()

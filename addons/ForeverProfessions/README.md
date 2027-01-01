@@ -1,6 +1,12 @@
-# Forever Professions (v0.2.12)
+# Forever Professions (v0.2.13)
 
 Shows which recipes use an item, and every profession across all your characters. Type `/fp` in game.
+
+## What changed in 0.2.13
+- Disenchanting. Weapons and armor (green, blue and purple) show what they disenchant into, with the odds: "Disenchant: 75% Soul Dust · 20% Greater Astral · 5% Large Glimmering". Hold Shift for the amounts, the Enchanting skill it needs, and what the materials are worth at the auction house.
+- In `/fp` Recipes, a crafted weapon or armor piece shows the same under its materials, whether disenchanting beats selling it, and which of your characters can disenchant it.
+- Price materials at the auction house now also prices the dusts, essences and shards when one of your characters has Enchanting.
+- The odds are the standard Classic ones, worked out from the item's quality, item level and type; Forever may differ a little. Turn it off in Options: "Show what an item disenchants into".
 
 ## What changed in 0.2.12
 - Fixed the "ForeverProfessions has been blocked from an action" popup. Pressing Shift over an item on your action bars (to see the top recipes) re-ran the button's own tooltip code, which tainted Blizzard's action bars; changing forms, stances or bar pages in combat was then blocked. Shift no longer redraws tooltips of action bar buttons or in combat: hover the button again to see the detail there.

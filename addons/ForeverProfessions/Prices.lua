@@ -146,6 +146,9 @@ local function targets()
       end
     end
   end
+  if FP.DE_MATS and FP.BestEnchanter and FP:BestEnchanter() > 0 then
+    for id in pairs(FP.DE_MATS) do add(id) end
+  end
   for prof, T in pairs(db.trainers) do
     for _, t in pairs(T.recipes or {}) do
       local R = t.spell and FP:Recipe(t.spell)

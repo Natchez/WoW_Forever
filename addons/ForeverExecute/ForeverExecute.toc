@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Forever Execute
+## Notes: Lights up your execute spell (Shadow Word: Death, Execute, Hammer of Wrath) when the target is low. /fexec
+## Author: You
+## Version: 0.1.0
+## SavedVariables: ForeverExecuteDB
+
+Core.lua

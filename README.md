@@ -14,7 +14,7 @@ Our addons for World of Warcraft: Forever.
 | [ForeverTotems](addons/ForeverTotems) | 0.1.10 | Shaman totems: a quick-cast set of four, every totem you know a click away, timers, totem sets and a hotkey for any totem. Three layouts: bar, ring and totem pole. Type `/ftotem` in game. See its [README](addons/ForeverTotems/README.md). |
 | [ForeverFirstAid](addons/ForeverFirstAid) | 0.1.1 | One button for bandages, anti-venoms, tourniquets and poultices: it shows the right one for you or your friendly target (Alt-click cures poison in combat). Type `/faid` in game. See its [README](addons/ForeverFirstAid/README.md). |
 | [ForeverAuctions](addons/ForeverAuctions) | 0.1.1 | Search the auction house by tooltip text ("elemental", "chance on hit") from a drawer beside it. Type `/fauc` in game. See its [README](addons/ForeverAuctions/README.md). |
-| [ForeverExecute](addons/ForeverExecute) | 0.1.0 | A button for Shadow Word: Death, Execute or Hammer of Wrath that lights up when the target is at 20% or less. Type `/fexec` in game. See its [README](addons/ForeverExecute/README.md). |
+| [ForeverExecute](addons/ForeverExecute) | 0.1.1 | A button for Shadow Word: Death, Execute or Hammer of Wrath that lights up when the target is at 20% or less. Type `/fexec` in game. See its [README](addons/ForeverExecute/README.md). |
 
 ## Layout
 

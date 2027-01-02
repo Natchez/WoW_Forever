@@ -51,7 +51,24 @@ FEX.SPELLS = {
 -- spells the game only allows in range: "usable" tells us even when health is hidden
 FEX.RANGE_GATED = { ["Execute"] = true, ["Hammer of Wrath"] = true, ["Kill Shot"] = true }
 
-local DEFAULTS = { scale = 1, sound = true, always = false, locked = true }
+local DEFAULTS = { scale = 1, sound = true, always = false, locked = true, text = "hp" }
+
+-- the trigger: db.at = { hp = 400 } (health number) or { pct = 25 };
+-- nil = the spell's own 20%
+function FEX:Threshold()
+  local at = FEX:DB().at
+  if at and at.hp then return "hp", at.hp end
+  if at and at.pct then return "pct", at.pct end
+  return "pct", FEX.spell and FEX.spell.pct or 20
+end
+
+-- 1234567 -> "1,234,567"
+function FEX.Commas(n)
+  local s = tostring(math.floor(n + 0.5))
+  local k
+  repeat s, k = s:gsub("^(-?%d+)(%d%d%d)", "%1,%2") until k == 0
+  return s
+end
 
 function FEX:DB()
   ForeverExecuteDB = ForeverExecuteDB or {}
@@ -129,9 +146,12 @@ function FEX:State()
   if not has then return { show = false } end
   local pct, h, m = FEX.Health("target")
   local inRange
-  if pct then inRange = pct <= sp.pct + 0.001 end
+  local kind, n = FEX:Threshold()
+  if pct then
+    if kind == "hp" then inRange = h <= n else inRange = pct <= n + 0.001 end
+  end
   local u, noMana = usable(sp)
-  if inRange == nil and sp.gated and u ~= nil then inRange = (u or noMana) and true or false end
+  if inRange == nil and sp.gated and u ~= nil and not FEX:DB().at then inRange = (u or noMana) and true or false end
   local s, d = cooldown(sp)
   local gcd = d > 0 and d <= 1.6
   local ready = (d == 0 or gcd) and u ~= false
@@ -148,9 +168,12 @@ local curveColor, curveGlow -- colour curves, when the game has them
 local lastGuid, played
 
 local function makeCurves()
+  curveColor, curveGlow = nil, nil
+  local kind, n = FEX:Threshold()
+  if kind ~= "pct" then return end -- a health number can't be checked while it's hidden
   if not (C_CurveUtil and C_CurveUtil.CreateColorCurve and UnitHealthPercent and CreateColor) then return end
   local ok = pcall(function()
-    local t = FEX.spell.pct / 100
+    local t = n / 100
     local step = Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step
     local c = C_CurveUtil.CreateColorCurve()
     if step then c:SetType(step) end
@@ -205,7 +228,8 @@ local function build()
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if GameTooltip.SetSpellByID then pcall(GameTooltip.SetSpellByID, GameTooltip, FEX.spell.id) else GameTooltip:SetText(FEX.spell.name) end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("Lights up at or below " .. FEX.spell.pct .. "% target health. Click to cast.", 0.7, 0.55, 1, true)
+    local kind, n = FEX:Threshold()
+    GameTooltip:AddLine("Lights up at or below " .. (kind == "hp" and (FEX.Commas(n) .. " target health") or (n .. "% target health")) .. ". Click to cast.", 0.7, 0.55, 1, true)
     if not FEX:DB().locked then GameTooltip:AddLine("Drag to move. /fexec lock when done.", 0.66, 0.6, 0.48) end
     GameTooltip:Show()
   end)
@@ -254,8 +278,6 @@ local function setupSpell()
   if not f then return end
   if not FEX.spell then f:Hide(); return end
   btn.icon:SetTexture(FEX.spell.icon or 136149)
-  mark:ClearAllPoints()
-  mark:SetPoint("CENTER", bar, "LEFT", bar:GetWidth() * FEX.spell.pct / 100, 0)
   if not InCombatLockdown() then
     btn:SetAttribute("type", "spell")
     btn:SetAttribute("spell", FEX.spell.name)
@@ -283,14 +305,25 @@ function FEX:Update()
   if not db.locked then s.show = true end
   if not s.show then setShown(false); glowAnim:Stop(); return end
 
-  -- health bar (works with hidden numbers too)
+  -- health bar (works with hidden numbers too) and the mark
+  local kind, n = FEX:Threshold()
+  local frac
+  if kind == "pct" then frac = n / 100 elseif s.pct and s.m > 0 then frac = n / s.m end
+  if frac and frac > 0 and frac < 1 then
+    mark:ClearAllPoints(); mark:SetPoint("CENTER", bar, "LEFT", bar:GetWidth() * frac, 0); mark:Show()
+  else mark:Hide() end
   if s.pct then
     bar:SetMinMaxValues(0, 100); bar:SetValue(s.pct)
-    pctText:SetText(("%d%%"):format(math.floor(s.pct + 0.5)))
+    if db.text == "pct" then pctText:SetText(("%d%%"):format(math.floor(s.pct + 0.5)))
+    elseif db.text == "both" then pctText:SetText(FEX.Commas(s.h) .. "  ·  " .. math.floor(s.pct + 0.5) .. "%")
+    else pctText:SetText(FEX.Commas(s.h)) end
   else
     pcall(bar.SetMinMaxValues, bar, 0, s.m or 1)
     pcall(bar.SetValue, bar, s.h or 0)
-    pctText:SetText("")
+    -- hidden: the game may still let a text show it
+    if db.text ~= "pct" and s.h ~= nil then
+      if not pcall(pctText.SetText, pctText, s.h) then pctText:SetText("") end
+    else pctText:SetText("") end
   end
 
   local lit = s.inRange == true and s.ready
@@ -380,6 +413,22 @@ SlashCmdList.FOREVEREXECUTE = function(msg)
     if not n or n < 0.5 or n > 2.5 then FEX:Print("/fexec scale 0.5 to 2.5") return end
     if InCombatLockdown() then FEX:Print("not in combat.") return end
     db.scale = n; f:SetScale(n)
+  elseif cmd == "at" then
+    local num, isPct = rest:match("^(%d+)%s*(%%?)$")
+    num = tonumber(num)
+    if rest == "" or rest == "default" then db.at = nil
+    elseif not num or num <= 0 then FEX:Print("/fexec at 400 (health) · /fexec at 25% · /fexec at default") return
+    elseif isPct == "%" then
+      if num >= 100 then FEX:Print("a percent under 100, like 25%.") return end
+      db.at = { pct = num }
+    else db.at = { hp = num } end
+    makeCurves()
+    local kind, n = FEX:Threshold()
+    FEX:Print("lights up at " .. (kind == "hp" and (FEX.Commas(n) .. " health") or (n .. "%")) .. " or less" .. (db.at and "." or " (the spell's own)."))
+    if db.at and FEX.spell and FEX.spell.gated then FEX:Print("note: the game still only lets you cast " .. FEX.spell.name .. " at 20% or less.") end
+  elseif cmd == "text" then
+    if rest == "hp" or rest == "pct" or rest == "both" then db.text = rest else db.text = (db.text == "hp") and "pct" or "hp" end
+    FEX:Print("under the bar: " .. ({ hp = "health number", pct = "percent", both = "health number and percent" })[db.text] .. ".")
   elseif cmd == "sound" then
     db.sound = not db.sound; FEX:Print("sound " .. (db.sound and "on" or "off") .. ".")
   elseif cmd == "debug" then
@@ -394,8 +443,9 @@ SlashCmdList.FOREVEREXECUTE = function(msg)
       for _, e in ipairs(db.errors or {}) do FEX:Print("|cffff6b6b" .. e.where .. "|r", e.err) end
     end
   else
-    FEX:Print(FEX.spell and ("watching |cffffd100" .. FEX.spell.name .. "|r (" .. FEX.spell.pct .. "%).")
+    local kind, n = FEX:Threshold()
+    FEX:Print(FEX.spell and ("watching |cffffd100" .. FEX.spell.name .. "|r, lights up at " .. (kind == "hp" and (FEX.Commas(n) .. " health") or (n .. "%")) .. " or less.")
       or "no execute spell known on this character yet (Shadow Word: Death, Execute, Hammer of Wrath).")
-    FEX:Print("/fexec move · lock · reset · scale 1.2 · sound · debug")
+    FEX:Print("/fexec at 400 · at 25% · at default · text hp|pct|both · move · lock · reset · scale 1.2 · sound · debug")
   end
 end

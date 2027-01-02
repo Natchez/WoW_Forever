@@ -1,4 +1,4 @@
-# Forever Execute (v0.1.0)
+# Forever Execute (v0.1.1)
 
 A button for your execute spell that lights up when the target is low enough to finish off. Type `/fexec` in game.
 
@@ -7,6 +7,11 @@ A button for your execute spell that lights up when the target is low enough to 
 | Priest | Shadow Word: Death | 20% target health or less (the Early Demise talent adds crit there) |
 | Warrior | Execute | 20% or less |
 | Paladin | Hammer of Wrath | 20% or less |
+
+## What changed in 0.1.1
+- Under the bar you now see the target's health as a number (like 400), not a percent. `/fexec text pct` or `/fexec text both` if you want the percent back.
+- Set the trigger as a health number: `/fexec at 400` lights up when the target has 400 health or less (handy once you know roughly what your Shadow Word: Death hits for). `/fexec at 25%` for a percent, `/fexec at default` for the spell's own 20%. The gold mark on the bar moves to match.
+- If Forever hides the target's health in combat, a health-number trigger can't be checked there; the bar and (when the game allows) the number still show.
 
 ## What changed in 0.1.0 (first release)
 - New addon. Untested in game at release. If something is off, run `/fexec debug` and say what it prints.
@@ -27,5 +32,7 @@ If Forever hides the target's exact health in combat, the bar still fills. It tu
 ## Commands
 - `/fexec move` then drag the icon; `/fexec lock` when done
 - `/fexec scale 1.3` size (0.5 to 2.5), `/fexec reset` back to the middle
+- `/fexec at 400` light up at 400 health or less · `/fexec at 25%` · `/fexec at default` (20%)
+- `/fexec text hp|pct|both` what shows under the bar (health number by default)
 - `/fexec sound` sound on or off
 - `/fexec debug` the spell it found, whether health is readable, and any errors
